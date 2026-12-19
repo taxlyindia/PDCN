@@ -54,23 +54,24 @@ table.lt input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary)
 
 .err-msg{color:var(--red);font-size:13px;display:none;margin-top:6px}
 </style>
+<link rel="stylesheet" href="/static/css/premium.css"/>
+<link rel="icon" type="image/svg+xml" href="/static/img/logo-mark.svg"/>
 </head>
 <body>
 <aside class="sidebar">
-  <div class="sidebar-logo"><div class="icon">T</div><div><div class="name">PDCN <span>CRM</span></div><div class="badge">Workflow</div></div></div>
+  <div class="sidebar-logo"><div class="icon"><img src="/static/img/logo-mark.svg" alt="" width="36" height="36" style="display:block;width:100%;height:100%"/></div><div><div class="name">PDCN <span>CRM</span></div><div class="badge">by Taxly</div></div></div>
   <div class="sidebar-section">
     <div class="sidebar-section-label">PDCN Workflow</div>
-    <a class="nav-item" href="/templates/pdcn-dashboard.html"><span class="nav-icon">📊</span>Dashboard</a>
-    <a class="nav-item active" href="/templates/pdcn-new-claim.html"><span class="nav-icon">➕</span>New Claim</a>
-    <a class="nav-item" href="/templates/chat.html"><span class="nav-icon">💬</span>Chat</a>
-    <a class="nav-item" href="/templates/pdcn-sales-template.html"><span class="nav-icon">📥</span>Templates &amp; Reports</a>
-    <a class="nav-item" href="/templates/help-videos.html"><span class="nav-icon">🎓</span>Help &amp; Training</a>
+    <a class="nav-item" href="/templates/pdcn-dashboard.html"><span class="nav-icon"></span>Dashboard</a>
+    <a class="nav-item active" href="/templates/pdcn-new-claim.html"><span class="nav-icon"></span>New Claim</a>
+    <a class="nav-item" href="/templates/chat.html"><span class="nav-icon"></span>Chat</a>
+    <a class="nav-item" href="/templates/pdcn-sales-template.html"><span class="nav-icon"></span>Templates &amp; Reports</a>
   </div>
   <div class="sidebar-footer">
     <div class="user-card">
       <div class="user-avatar" id="t-avatar">U</div>
       <div class="user-info"><div class="user-name" id="t-name">User</div><div class="user-role" id="t-role">Dealer</div></div>
-      <button class="logout-btn" id="logout-btn">⏻</button>
+      <button class="logout-btn" id="logout-btn" title="Sign out" aria-label="Sign out"></button>
     </div>
   </div>
 </aside>
@@ -80,8 +81,8 @@ table.lt input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary)
     <span class="topbar-title">New PDCN Claim</span>
     <div style="display:flex;gap:8px">
       <button class="btn btn-ghost btn-sm" onclick="window.location.href='/templates/pdcn-dashboard.html'">← Back</button>
-      <button class="btn btn-ghost btn-sm" onclick="saveDraft()" id="save-draft-btn">💾 Save Draft</button>
-      <button class="btn btn-primary" onclick="submitClaim()" id="submit-btn">📤 Submit Claim</button>
+      <button class="btn btn-ghost btn-sm" onclick="saveDraft()" id="save-draft-btn">Save Draft</button>
+      <button class="btn btn-primary" onclick="submitClaim()" id="submit-btn">Submit Claim</button>
     </div>
   </div>
 
@@ -90,7 +91,7 @@ table.lt input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary)
 
     <!-- Claim Header -->
     <div class="form-section">
-      <div class="fs-title">📋 Claim Header</div>
+      <div class="fs-title">Claim Header</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px">
         <div class="fg"><label class="fl">Distributor Name *</label><input class="fi" id="dealer-name" placeholder="Distributor name"/></div>
         <div class="fg"><label class="fl">SAP Code</label><input class="fi" id="dealer-code" placeholder="e.g. 10023675" readonly/></div>
@@ -101,8 +102,8 @@ table.lt input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary)
         <div class="fg"><label class="fl">Credit Check</label>
           <select class="fs" id="credit-check">
             <option value="">Select</option>
-            <option value="Green">🟢 Green</option>
-            <option value="Red">🔴 Red</option>
+            <option value="Green">Green</option>
+            <option value="Red">Red</option>
           </select>
         </div>
         <div class="fg"><label class="fl">Sales Representative</label><input class="fi" id="sales-person" placeholder="Sales rep name"/></div>
@@ -127,11 +128,11 @@ table.lt input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary)
     <!-- Line Items -->
     <div class="form-section">
       <div class="fs-title" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
-        <span>📦 Line Items</span>
+        <span>Line Items</span>
         <div style="display:flex;gap:8px;align-items:center">
-          <button class="btn btn-ghost btn-sm" onclick="downloadTemplate()">⬇ Download Template</button>
+          <button class="btn btn-ghost btn-sm" onclick="downloadTemplate()">Download Template</button>
           <label class="btn btn-success btn-sm" style="cursor:pointer;margin:0">
-            📤 Upload Excel
+            Upload Excel
             <input type="file" id="excel-upload" accept=".xlsx,.xls" style="display:none" onchange="uploadExcel(this)"/>
           </label>
           <button class="btn btn-primary btn-sm" onclick="addRow()">+ Add Row</button>
@@ -139,7 +140,7 @@ table.lt input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary)
       </div>
 
       <div style="background:#f0fdf4;border:1px solid var(--green-t);border-radius:8px;padding:10px 14px;font-size:13px;color:var(--green);margin-bottom:12px">
-        💡 You can fill rows manually below, or upload an Excel file using the template. Excel upload replaces all existing rows.
+        You can fill rows manually below, or upload an Excel file using the template. Excel upload replaces all existing rows.
       </div>
 
       <div class="lt-wrap">
@@ -159,8 +160,8 @@ table.lt input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary)
               <th style="min-width:110px">Allowed SD Price (B)</th>
               <th style="min-width:110px">Billed To</th>
               <th style="min-width:110px">Billed Date</th>
-              <th style="min-width:120px">Dealer Invoice No</th>
-              <th style="min-width:110px">Dealer Invoice Price</th>
+              <th style="min-width:120px">Distributor invoice no</th>
+              <th style="min-width:110px">Distributor invoice price</th>
               <th style="min-width:110px">Diff Price (A-B)*C</th>
               <th>CN Type</th>
               <th></th>
@@ -178,12 +179,12 @@ table.lt input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary)
 
     <!-- Finance Executive Documents -->
     <div class="form-section">
-      <div class="fs-title">📎 Finance Executive Documents</div>
+      <div class="fs-title">Finance Executive Documents</div>
       <div class="upload-zone" onclick="document.getElementById('fin-docs').click()"
            ondragover="this.classList.add('drag');event.preventDefault()"
            ondragleave="this.classList.remove('drag')"
            ondrop="this.classList.remove('drag');handleDrop(event,'fin-docs-list',event.dataTransfer.files)">
-        <div style="font-size:28px">📁</div>
+        <div style="font-size:28px"></div>
         <p>Click or drag &amp; drop documents here</p>
         <p style="font-size:11px;color:var(--tx-4)">PDF, Excel, Images — Max 10MB each</p>
       </div>
@@ -193,12 +194,12 @@ table.lt input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary)
 
     <!-- Credit Note Documents -->
     <div class="form-section">
-      <div class="fs-title">📄 Supporting / Credit Note Documents</div>
+      <div class="fs-title">Supporting / Credit Note Documents</div>
       <div class="upload-zone" onclick="document.getElementById('cn-docs').click()"
            ondragover="this.classList.add('drag');event.preventDefault()"
            ondragleave="this.classList.remove('drag')"
            ondrop="this.classList.remove('drag');handleDrop(event,'cn-docs-list',event.dataTransfer.files)">
-        <div style="font-size:28px">📋</div>
+        <div style="font-size:28px"></div>
         <p>Click or drag &amp; drop credit note PDFs or supporting docs</p>
       </div>
       <input type="file" id="cn-docs" multiple accept=".pdf,.jpg,.jpeg,.png,.xlsx" style="display:none" onchange="handleFiles(this.files,'cn-docs-list')"/>
@@ -207,7 +208,7 @@ table.lt input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary)
 
     <!-- Justification -->
     <div class="form-section">
-      <div class="fs-title">📝 Justification</div>
+      <div class="fs-title">Justification</div>
       <div class="fg"><label class="fl">Justification Notes</label><textarea class="fi" id="justification" rows="3" style="resize:vertical"></textarea></div>
       <div style="margin-top:14px">
         <div style="font-size:12px;color:var(--tx-3);line-height:1.7;padding:12px 14px;background:var(--surface-2);border-radius:8px;border:1px solid var(--border)">
@@ -267,7 +268,7 @@ async function checkAvailableMonths(){
     if(months.length === 0){
       // No sales register uploaded yet — show blocking warning
       showGlobalMsg(
-        '⚠️ No sales register has been uploaded by the Finance Team yet. ' +
+        'No sales register has been uploaded by the Finance Team yet. ' +
         'You can still submit a claim by marking ALL line items as Manual Invoices.',
         'warning'
       );
@@ -312,7 +313,7 @@ async function checkAvailableMonths(){
 
       if(avail){
         // SR uploaded for this month — fully clear
-        warnEl.innerHTML = '✅ Sales register for <strong>' + mn + '</strong> is available.';
+        warnEl.innerHTML = 'Sales register for <strong>' + mn + '</strong> is available.';
         warnEl.style.display = 'block';
         warnEl.style.background = 'var(--green-l)';
         warnEl.style.color = 'var(--green)';
@@ -321,7 +322,7 @@ async function checkAvailableMonths(){
         document.getElementById('save-draft-btn').disabled = false;
       } else if(allManual){
         // SR missing BUT all rows are manual — bypass allowed
-        warnEl.innerHTML = '✅ All line items are marked as <strong>Manual Invoices</strong>. ' +
+        warnEl.innerHTML = 'All line items are marked as <strong>Manual Invoices</strong>. ' +
           'Sales register not required for manual claims.';
         warnEl.style.display = 'block';
         warnEl.style.background = 'var(--green-l)';
@@ -333,7 +334,7 @@ async function checkAvailableMonths(){
         // SR missing and not all manual
         var availList = months.map(function(m){ return m.month_label||m.batch_key; }).join(', ');
         warnEl.innerHTML =
-          '<strong>⚠ Sales register for ' + mn + ' not uploaded yet.</strong><br>' +
+          '<strong>Sales register for ' + mn + ' not uploaded yet.</strong><br>' +
           (availList ? 'Available: <strong>' + availList + '</strong>. ' : '') +
           'To proceed without a sales register, tick <strong>Manual Invoice</strong> on <em>all</em> line items.';
         warnEl.style.display = 'block';
@@ -351,7 +352,7 @@ async function checkAvailableMonths(){
 
     // Show all available months info
     showGlobalMsg(
-      '✅ Finance has uploaded sales registers for: ' +
+      'Finance has uploaded sales registers for: ' +
       months.map(function(m){ return m.month_label||m.batch_key; }).join(', ') +
       '. Select the claim month and validate below.',
       'success'
@@ -392,7 +393,7 @@ function addRow(){
     '<td class="td-diff" id="diff_'+r+'" style="color:var(--green);font-weight:800">0</td>'+
     '<td><select style="width:70px" id="cntype_'+r+'"><option>CR1</option><option>CR2</option><option>CR3</option></select></td>'+
 
-    '<td><button onclick="removeRow('+r+')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:16px">✕</button></td>';
+    '<td><button onclick="removeRow('+r+')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:16px"></button></td>';
   document.getElementById('items-tbody').appendChild(tr);
   // Re-validate month after adding row (new row starts as non-manual)
   if(typeof validateSelectedMonth === 'function'){
@@ -455,8 +456,8 @@ function renderFileList(listId){
   var el = document.getElementById(listId);
   el.innerHTML = list.map(function(f,i){
     return '<div class="file-item">'+
-      '<span>📄 '+f.name+'</span>'+
-      '<button class="file-rm" onclick="removeFile(\''+listId+'\','+i+')">✕</button>'+
+      '<span>'+f.name+'</span>'+
+      '<button class="file-rm" onclick="removeFile(\''+listId+'\','+i+')"></button>'+
     '</div>';
   }).join('');
 }
@@ -664,5 +665,6 @@ function showGlobalMsg(msg, type){
 }
 function hideGlobalMsg(){ document.getElementById('global-error').style.display='none'; }
 </script>
+<script src="/static/js/premium.js"></script>
 </body>
 </html>

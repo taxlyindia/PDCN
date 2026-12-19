@@ -13,7 +13,8 @@ from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile, File, Form, status
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
-from sqlalchemy import func, and_, or_
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy import func, and_, or_, text
 
 from app.auth.dependencies import get_active_tenant_user, get_tenant_admin
 from app.database import get_db
@@ -45,10 +46,14 @@ def _parse_date(val):
             continue
     return None
 
+from app.services.notify import notify_claim_event
+from app.utils.money import Decimal, _TWO, _d, _m, _line_money
+
 ALLOWED_MIME = {"application/pdf", "image/jpeg", "image/png",
                 "application/vnd.ms-excel",
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
 MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 MB
+from app.utils.files import ALLOWED_EXT, _magic_ok
 
 
 # ─── Helpers ──────────────────────────────────────────────────
@@ -58,41 +63,40 @@ def get_ip(request: Request):
 
 
 def generate_claim_no(db: Session, tenant_id, dealer_user=None) -> str:
-    """Generate claim number using dealer series if set.
-    Format: {SERIES}-{Mon}-{YY}-{SEQ:03d}  e.g. MAX-SD-May-26-001
-    Fallback: PDCN-{YYYYMM}-{SEQ:04d}
+    """Generate a collision-safe claim number.
+
+    Format: {SERIES}-SD-{MON}-{YY}-{SEQ:03d}  e.g. MAX-SD-MAY-26-001
+    Fallback (no series): PDCN-{YYYYMM}-{SEQ:04d}
+
+    The sequence is MAX(existing sequence for the same prefix)+1, not COUNT+1, so deleting
+    a draft can never cause a duplicate. The dealer row is locked (SELECT ... FOR UPDATE)
+    so two concurrent creates cannot read the same MAX; the unique constraint on
+    claim_no remains the final safety net (caller retries on IntegrityError).
     """
-    import random, string
     now = datetime.utcnow()
-    month_abbr = now.strftime("%b").upper()   # MAY
-    year_2     = now.strftime("%y")            # 26
-    
     series = None
-    if dealer_user and hasattr(dealer_user, 'dealer_series') and dealer_user.dealer_series:
-        series = dealer_user.dealer_series.strip().upper()
+    if dealer_user is not None:
+        # Serialise concurrent claim creation for the same dealer
+        db.query(User).filter(User.id == dealer_user.id).with_for_update().first()
+        if getattr(dealer_user, "dealer_series", None):
+            series = dealer_user.dealer_series.strip().upper()
 
-    for _ in range(5):
-        if series:
-            # Count claims by this specific dealer
-            count = db.query(PDCNClaim).filter(
-                PDCNClaim.dealer_id == dealer_user.id,
-                PDCNClaim.tenant_id == tenant_id,
-            ).count()
-            candidate = f"{series}-SD-{month_abbr}-{year_2}-{str(count + 1).zfill(3)}"
-        else:
-            count = db.query(PDCNClaim).filter(PDCNClaim.tenant_id == tenant_id).count()
-            candidate = "PDCN-" + now.strftime("%Y%m") + "-" + str(count + 1).zfill(4)
+    if series:
+        prefix, width = f"{series}-SD-{now.strftime('%b').upper()}-{now.strftime('%y')}-", 3
+    else:
+        prefix, width = f"PDCN-{now.strftime('%Y%m')}-", 4
+        db.execute(text("SELECT pg_advisory_xact_lock(hashtext(:k))"), {"k": f"claimno:{tenant_id}"})
 
-        existing = db.query(PDCNClaim).filter(
-            PDCNClaim.tenant_id == tenant_id,
-            PDCNClaim.claim_no == candidate
-        ).first()
-        if not existing:
-            return candidate
-        # Collision – retry with bumped count
-
-    # Final fallback
-    return (series or "PDCN") + "-" + now.strftime("%Y%m%d%H%M%S") + "-" +            "".join(random.choices(string.digits, k=3))
+    existing = db.query(PDCNClaim.claim_no).filter(
+        PDCNClaim.tenant_id == tenant_id,
+        PDCNClaim.claim_no.like(prefix + "%"),
+    ).all()
+    max_seq = 0
+    for (no,) in existing:
+        tail = no[len(prefix):]
+        if tail.isdigit():
+            max_seq = max(max_seq, int(tail))
+    return f"{prefix}{max_seq + 1:0{width}d}"
 
 
 def add_approval_log(db, claim, action, from_status, to_status, user, remarks, ip):
@@ -132,7 +136,8 @@ def claim_to_dict(c: PDCNClaim, include_items=False, include_logs=False):
         "claim_type": c.claim_type,
         "status": c.status,
         "total_qty": c.total_qty,
-        "total_amount": c.total_amount,
+        "total_amount": _m(c.total_amount, "0.00"),
+        "has_manual_invoice": bool(getattr(c, "has_manual_invoice", False)),
         "cn_remarks": c.cn_remarks,
         "finance_remarks": c.finance_remarks,
         "cfa_remarks": c.cfa_remarks,
@@ -161,16 +166,16 @@ def claim_to_dict(c: PDCNClaim, include_items=False, include_logs=False):
             "product_code": i.product_code or "",
             "batch_no": i.batch_no or "",
             "quantity": i.quantity,
-            "purchase_price": i.purchase_price or "",
-            "invoice_rate": i.invoice_rate,
-            "claim_rate": i.claim_rate,
-            "difference_amt": i.difference_amt or "",
+            "purchase_price": _m(i.purchase_price),
+            "invoice_rate": _m(i.invoice_rate, "0.00"),
+            "claim_rate": _m(i.claim_rate, "0.00"),
+            "difference_amt": _m(i.difference_amt),
             "billed_to": i.billed_to or "",
             "billed_date": i.billed_date.isoformat() if i.billed_date else None,
             "dealer_invoice_no": i.dealer_invoice_no or "",
             "credit_note_type": i.credit_note_type or "CR1",
             "tax": i.tax or "",
-            "total_claim_amt": i.total_claim_amt or "",
+            "total_claim_amt": _m(i.total_claim_amt),
             "reason": i.reason or "",
             "remarks": i.remarks or "",
         } for i in c.line_items]
@@ -260,6 +265,9 @@ def pdcn_dashboard(
         "cn_generated":      count(PDCNStatus.CN_GENERATED),
         "completed":         count(PDCNStatus.COMPLETED),
         "cancelled":         count(PDCNStatus.CANCELLED),
+        # claims containing manual-invoice lines that are past draft (Finance scrutiny queue)
+        "manual_flagged":    base.filter(PDCNClaim.has_manual_invoice == True,
+                                         PDCNClaim.status != PDCNStatus.DRAFT).count(),
     }
 
 
@@ -274,12 +282,15 @@ def list_claims(
     search: Optional[str] = None,
     date_from: Optional[str] = None,
     date_to: Optional[str] = None,
+    manual_only: bool = False,
     current_user: User = Depends(get_active_tenant_user),
     db: Session = Depends(get_db),
 ):
     q = db.query(PDCNClaim).filter(PDCNClaim.tenant_id == current_user.tenant_id)
     q = get_visible_claims(q, current_user)
 
+    if manual_only:
+        q = q.filter(PDCNClaim.has_manual_invoice == True)
     if status:
         q = q.filter(PDCNClaim.status == status)
     if dealer_id:
@@ -475,24 +486,36 @@ def create_claim(
                     )
                 raise HTTPException(status_code=400, detail=detail)
 
-    claim_no = generate_claim_no(db, current_user.tenant_id, current_user)
-    claim = PDCNClaim(
-        tenant_id=current_user.tenant_id,
-        claim_no=claim_no,
-        dealer_id=current_user.id,
-        dealer_name=dealer_name,
-        dealer_code=dealer_code,
-        region=region,
-        state=state,
-        sales_person=sales_person,
-        claim_type=claim_type,
-        status=PDCNStatus.DRAFT,
-        created_by=current_user.id,
-    )
+    claim = None
+    for attempt in range(5):
+        claim_no = generate_claim_no(db, current_user.tenant_id, current_user)
+        claim = PDCNClaim(
+            tenant_id=current_user.tenant_id,
+            claim_no=claim_no,
+            dealer_id=current_user.id,
+            dealer_name=dealer_name,
+            dealer_code=dealer_code,
+            region=region,
+            state=state,
+            sales_person=sales_person,
+            claim_type=claim_type,
+            status=PDCNStatus.DRAFT,
+            created_by=current_user.id,
+        )
+        try:
+            db.add(claim)
+            db.commit()
+            db.refresh(claim)
+            break
+        except IntegrityError:
+            db.rollback()          # claim_no collided - recompute MAX+1 and retry
+            claim = None
+        except Exception as e:
+            db.rollback()
+            raise HTTPException(status_code=500, detail="Failed to create claim: " + str(e))
+    if claim is None:
+        raise HTTPException(status_code=409, detail="Could not allocate a claim number, please retry")
     try:
-        db.add(claim)
-        db.commit()
-        db.refresh(claim)
         add_approval_log(db, claim, "CREATED", None, PDCNStatus.DRAFT, current_user, "Claim created", get_ip(request))
         db.commit()
     except Exception as e:
@@ -501,40 +524,48 @@ def create_claim(
 
     # Also save any items submitted with the claim
     if body.items:
+        total_amt = Decimal("0.00")
+        total_qty = 0
         for item in body.items:
+            purchase, allowed, selling, diff, total, qty = _line_money(item)
             li = PDCNLineItem(
                 claim_id=claim.id,
                 sap_material_code=item.get("sap_material_code") or None,
                 brand_code=item.get("brand_code") or None,
                 invoice_no=item.get("invoice_no") or "MANUAL",
-                is_manual_invoice=bool(item.get("is_manual_invoice", False)),
+                is_manual_invoice=bool(item.get("is_manual_invoice") or item.get("manual_invoice")),
                 invoice_date=_parse_date(item.get("invoice_date")),
                 product_name=item.get("product_name") or "",
                 product_code=item.get("product_code") or None,
                 batch_no=item.get("batch_no") or None,
-                quantity=int(item.get("quantity") or 1),
-                purchase_price=str(item.get("purchase_price") or "0"),
-                invoice_rate=str(item.get("invoice_rate") or "0"),
-                claim_rate=str(item.get("claim_rate") or "0"),
-                difference_amt=str(item.get("difference_amt") or "0"),
+                quantity=qty,
+                purchase_price=purchase,
+                invoice_rate=allowed,
+                claim_rate=selling,
+                difference_amt=diff,
                 billed_to=item.get("billed_to") or None,
                 billed_date=_parse_date(item.get("billed_date")),
                 dealer_invoice_no=item.get("dealer_invoice_no") or None,
                 credit_note_type=item.get("credit_note_type") or "CR1",
-                total_claim_amt=str(item.get("total_claim_amt") or "0"),
+                total_claim_amt=total,
             )
             db.add(li)
-        total_qty = sum(int(i.get("quantity") or 1) for i in body.items)
-        try:
-            total_amt = sum(float(i.get("total_claim_amt") or 0) for i in body.items)
-        except Exception:
-            total_amt = 0
+            total_amt += total
+            total_qty += qty
         claim.total_qty = total_qty
-        claim.total_amount = str(round(total_amt, 2))
+        claim.total_amount = total_amt
+        claim.has_manual_invoice = any(
+            bool(i.get("is_manual_invoice") or i.get("manual_invoice")) for i in body.items
+        )
+        if claim.has_manual_invoice:
+            add_approval_log(db, claim, "MANUAL_INVOICE_FLAG", PDCNStatus.DRAFT, PDCNStatus.DRAFT,
+                             current_user, "Claim contains manual-invoice line items (not validated against sales register)",
+                             get_ip(request))
         try:
             db.commit()
         except Exception as e:
             db.rollback()
+            raise HTTPException(status_code=500, detail="Failed to save line items: " + str(e))
 
     return claim_to_dict(claim)
 
@@ -563,13 +594,15 @@ def add_line_items(
     db.query(PDCNLineItem).filter(PDCNLineItem.claim_id == claim.id).delete()
 
     total_qty = 0
-    total_amt = 0.0
+    total_amt = Decimal("0.00")
+    any_manual = False
 
     for item_data in items:
         inv_no      = str(item_data.get("invoice_no", "")).strip()
         prod_code   = str(item_data.get("product_code", "")).strip()
         batch_no    = str(item_data.get("batch_no", "")).strip()
-        qty         = int(item_data.get("quantity", 0))
+        purchase, allowed, selling, diff, line_total, qty = _line_money(item_data)
+        any_manual = any_manual or bool(item_data.get("is_manual_invoice"))
 
         # Validate against sales register
         sr = db.query(SalesRegister).filter(
@@ -601,40 +634,28 @@ def add_line_items(
             product_code=prod_code,
             batch_no=batch_no,
             quantity=qty,
-            purchase_price=str(item_data.get("purchase_price","0")).strip() or "0",
-            invoice_rate=str(item_data.get("invoice_rate", "0")),
-            claim_rate=str(item_data.get("claim_rate", "0")),
-            difference_amt=str(item_data.get("difference_amt", "0")),
+            purchase_price=purchase,
+            invoice_rate=allowed,
+            claim_rate=selling,
+            difference_amt=diff,
             billed_to=str(item_data.get("billed_to","")).strip() or None,
             billed_date=_parse_date(item_data.get("billed_date")),
             dealer_invoice_no=str(item_data.get("dealer_invoice_no","")).strip() or None,
             credit_note_type=str(item_data.get("credit_note_type","CR1")).strip() or "CR1",
             tax=str(item_data.get("tax", "0")),
-            total_claim_amt=str(item_data.get("total_claim_amt", "0")),
+            total_claim_amt=line_total,
             reason=str(item_data.get("reason", "")),
             remarks=str(item_data.get("remarks", "")),
         )
         db.add(line)
         total_qty += qty
-        try:
-            total_amt += float(item_data.get("total_claim_amt", 0))
-        except Exception:
-            pass
+        total_amt += line_total
 
-    # Recalculate total from diff: sum of (purchase_price - invoice_rate) * qty
-    recalc_total = 0.0
-    for it in claim.line_items:
-        try:
-            p = float(it.purchase_price or 0)
-            s = float(it.invoice_rate or 0)
-            q = int(it.quantity or 1)
-            recalc_total += (p - s) * q
-        except Exception:
-            pass
     claim.total_qty    = total_qty
-    claim.total_amount = str(round(recalc_total if recalc_total else total_amt, 2))
+    claim.total_amount = total_amt
+    claim.has_manual_invoice = any_manual
     db.commit()
-    return {"message": "Line items saved", "total_qty": total_qty, "total_amount": claim.total_amount}
+    return {"message": "Line items saved", "total_qty": total_qty, "total_amount": _m(claim.total_amount, "0.00")}
 
 
 # ─── Submit Claim ──────────────────────────────────────────────
@@ -678,6 +699,7 @@ def submit_claim(
             ledger.balance_qty = max(0, ledger.balance_qty)
 
     db.commit()
+    notify_claim_event(db, claim, "submitted", current_user)
     return {"message": "Claim submitted successfully", "claim_no": claim.claim_no}
 
 
@@ -730,6 +752,7 @@ def cn_team_action(
         raise HTTPException(status_code=400, detail="Invalid action: " + action)
 
     db.commit()
+    notify_claim_event(db, claim, claim.status, current_user, remarks)
     return {"message": "Action completed", "new_status": claim.status}
 
 
@@ -774,7 +797,63 @@ def finance_action(
         raise HTTPException(status_code=400, detail="Invalid action: " + action)
 
     db.commit()
+    notify_claim_event(db, claim, claim.status, current_user, remarks)
     return {"message": "Finance action completed", "new_status": claim.status}
+
+
+# ─── Bulk approve / reject ─────────────────────────────────────
+
+class BulkActionBody(BaseModel):
+    claim_ids: List[str]
+    action: str            # approve | reject | send_back
+    remarks: str = ""
+
+
+@router.post("/claims/bulk-action")
+def bulk_action(
+    body: BulkActionBody,
+    request: Request,
+    current_user: User = Depends(get_active_tenant_user),
+    db: Session = Depends(get_db),
+):
+    """Apply the same CN-team or Finance action to many claims at once.
+
+    The stage is chosen per claim from its status (submitted -> CN action, cn_approved -> Finance action)
+    and each claim goes through the same permission and status checks as the single-claim endpoints.
+    Returns a per-claim result so the UI can show what succeeded and what did not.
+    """
+    if not body.claim_ids:
+        raise HTTPException(status_code=400, detail="No claims selected")
+    if len(body.claim_ids) > 100:
+        raise HTTPException(status_code=400, detail="Select at most 100 claims at a time")
+    if body.action not in ("approve", "reject", "send_back"):
+        raise HTTPException(status_code=400, detail="Invalid action")
+    if body.action != "approve" and not body.remarks.strip():
+        raise HTTPException(status_code=400, detail="Remarks are required for reject / send back")
+
+    results = []
+    for cid in dict.fromkeys(body.claim_ids):       # de-duplicate, keep order
+        claim = db.query(PDCNClaim).filter(
+            PDCNClaim.id == cid, PDCNClaim.tenant_id == current_user.tenant_id
+        ).first()
+        if not claim:
+            results.append({"id": cid, "ok": False, "detail": "Claim not found"})
+            continue
+        try:
+            if claim.status == PDCNStatus.SUBMITTED:
+                out = cn_team_action(cid, request, body.action, body.remarks, current_user, db)
+            elif claim.status == PDCNStatus.CN_APPROVED:
+                if body.action == "send_back":
+                    raise HTTPException(status_code=400, detail="Finance cannot send back; use reject")
+                out = finance_action(cid, request, body.action, body.remarks, current_user, db)
+            else:
+                raise HTTPException(status_code=400, detail="Claim is not awaiting CN or Finance action")
+            results.append({"id": cid, "claim_no": claim.claim_no, "ok": True, "new_status": out["new_status"]})
+        except HTTPException as e:
+            db.rollback()
+            results.append({"id": cid, "claim_no": claim.claim_no, "ok": False, "detail": e.detail})
+    done = sum(1 for r in results if r["ok"])
+    return {"processed": len(results), "succeeded": done, "failed": len(results) - done, "results": results}
 
 
 # ─── CFA: Generate Credit Note ─────────────────────────────────
@@ -808,7 +887,9 @@ async def generate_credit_note(
         content = await file.read()
         if len(content) > MAX_FILE_SIZE:
             raise HTTPException(status_code=400, detail="File too large (max 10MB)")
-        ext = Path(file.filename).suffix.lower()
+        ext = Path(file.filename or "").suffix.lower()
+        if ext not in ALLOWED_EXT or not _magic_ok(ext, content):
+            raise HTTPException(status_code=400, detail="Credit note file must be a PDF, image or Excel file")
         safe_name = str(uuid.uuid4()) + ext
         save_path = UPLOAD_DIR / safe_name
         with open(save_path, "wb") as f:
@@ -852,6 +933,7 @@ async def generate_credit_note(
            "Credit Note " + cn_number + " has been generated for your claim " + claim.claim_no)
 
     db.commit()
+    notify_claim_event(db, claim, "cn_generated", current_user)
     return {"message": "Credit Note generated", "cn_number": cn_number}
 
 
@@ -879,6 +961,7 @@ def complete_claim(
     claim.status = PDCNStatus.COMPLETED
     add_approval_log(db, claim, "COMPLETED", old_status, PDCNStatus.COMPLETED, current_user, None, get_ip(request))
     db.commit()
+    notify_claim_event(db, claim, "completed", current_user)
     return {"message": "Claim completed successfully"}
 
 
@@ -896,14 +979,19 @@ async def upload_attachment(
     ).first()
     if not claim:
         raise HTTPException(status_code=404, detail="Claim not found")
+    if not can_view_claim(claim, current_user):
+        raise HTTPException(status_code=403, detail="You do not have access to this claim")
     if claim.status not in (PDCNStatus.DRAFT, PDCNStatus.SENT_BACK):
         raise HTTPException(status_code=400, detail="Cannot upload to claim in status: " + claim.status)
 
+    ext = Path(file.filename or "").suffix.lower()
+    if ext not in ALLOWED_EXT or (file.content_type or "") not in ALLOWED_MIME:
+        raise HTTPException(status_code=400, detail="Only PDF, JPG, PNG or Excel files are allowed")
     content = await file.read()
     if len(content) > MAX_FILE_SIZE:
         raise HTTPException(status_code=400, detail="File too large (max 10MB)")
-
-    ext = Path(file.filename).suffix.lower()
+    if not _magic_ok(ext, content):
+        raise HTTPException(status_code=400, detail="File content does not match its extension")
     safe_name = str(uuid.uuid4()) + ext
     save_path = UPLOAD_DIR / safe_name
     with open(save_path, "wb") as f:
@@ -929,8 +1017,15 @@ def delete_attachment(
     current_user: User = Depends(get_active_tenant_user),
     db: Session = Depends(get_db),
 ):
+    claim = db.query(PDCNClaim).filter(
+        PDCNClaim.id == claim_id, PDCNClaim.tenant_id == current_user.tenant_id
+    ).first()
+    if not claim or not can_view_claim(claim, current_user):
+        raise HTTPException(status_code=404, detail="Attachment not found")
+    if claim.status not in (PDCNStatus.DRAFT, PDCNStatus.SENT_BACK):
+        raise HTTPException(status_code=400, detail="Attachments can only be removed while the claim is a draft")
     att = db.query(PDCNAttachment).filter(
-        PDCNAttachment.id == att_id, PDCNAttachment.claim_id == claim_id
+        PDCNAttachment.id == att_id, PDCNAttachment.claim_id == claim.id
     ).first()
     if not att:
         raise HTTPException(status_code=404, detail="Attachment not found")
@@ -941,17 +1036,6 @@ def delete_attachment(
     db.delete(att)
     db.commit()
     return {"message": "Attachment deleted"}
-
-
-@router.get("/attachments/{filename}")
-def download_attachment(
-    filename: str,
-    current_user: User = Depends(get_active_tenant_user),
-):
-    file_path = UPLOAD_DIR / filename
-    if not file_path.exists():
-        raise HTTPException(status_code=404, detail="File not found")
-    return FileResponse(str(file_path))
 
 
 # ─── Sales Register Upload ─────────────────────────────────────
@@ -965,6 +1049,19 @@ async def upload_sales_register(
 ):
     if current_user.role not in (UserRole.FINANCE_TEAM, UserRole.FINANCE_CFA_TEAM, UserRole.SUPER_ADMIN, UserRole.TENANT_ADMIN):
         raise HTTPException(status_code=403, detail="Finance Team access required")
+
+    # Normalise the batch to a strict "YYYY-MM" key (free text is no longer trusted)
+    _raw_batch = (upload_batch or "").strip()
+    _norm = None
+    for _fmt in ("%Y-%m", "%m-%Y", "%B %Y", "%b %Y", "%B-%Y"):
+        try:
+            _norm = datetime.strptime(_raw_batch, _fmt).strftime("%Y-%m")
+            break
+        except ValueError:
+            continue
+    if not _norm:
+        raise HTTPException(status_code=400, detail="Invalid batch month. Select a month and year (YYYY-MM).")
+    upload_batch = _norm
 
     content = await file.read()
     import io
@@ -1077,14 +1174,7 @@ async def upload_sales_register(
     # ── Record batch so dealers can create claims for this month ──────
     try:
         from datetime import datetime as _dt
-        batch_key = upload_batch.strip()
-        for fmt in ["%Y-%m", "%m-%Y", "%B %Y", "%b %Y", "%B-%Y"]:
-            try:
-                parsed = _dt.strptime(batch_key, fmt)
-                batch_key = parsed.strftime("%Y-%m")
-                break
-            except ValueError:
-                continue
+        batch_key = upload_batch
         existing_b = db.query(SalesRegisterBatch).filter(
             SalesRegisterBatch.tenant_id == current_user.tenant_id,
             SalesRegisterBatch.batch_key == batch_key,
@@ -1097,7 +1187,7 @@ async def upload_sales_register(
             db.add(SalesRegisterBatch(
                 tenant_id   = current_user.tenant_id,
                 batch_key   = batch_key,
-                month_label = upload_batch.strip(),
+                month_label = datetime.strptime(upload_batch, "%Y-%m").strftime("%B %Y"),
                 uploaded_by = current_user.id,
                 row_count   = inserted + skipped,
             ))
@@ -1194,129 +1284,6 @@ def mark_read(
     return {"message": "Marked as read"}
 
 
-# ─── Video Upload / Management ─────────────────────────────────
-
-VIDEO_DIR = Path("uploads/videos")
-VIDEO_DIR.mkdir(parents=True, exist_ok=True)
-MAX_VIDEO_SIZE = 200 * 1024 * 1024  # 200 MB
-ALLOWED_VIDEO_MIME = {"video/mp4", "video/webm", "video/quicktime",
-                       "video/x-msvideo", "video/mpeg"}
-
-
-@router.post("/claims/{claim_id}/videos")
-async def upload_video(
-    claim_id: str,
-    request: Request,
-    file: UploadFile = File(...),
-    description: str = Form(""),
-    current_user: User = Depends(get_active_tenant_user),
-    db: Session = Depends(get_db),
-):
-    from app.models import PDCNVideo
-
-    claim = db.query(PDCNClaim).filter(
-        PDCNClaim.id == claim_id,
-        PDCNClaim.tenant_id == current_user.tenant_id,
-    ).first()
-    if not claim:
-        raise HTTPException(404, "Claim not found")
-
-    content = await file.read()
-    if len(content) > MAX_VIDEO_SIZE:
-        raise HTTPException(400, "Video too large (max 200 MB)")
-
-    ext = Path(file.filename).suffix.lower() or ".mp4"
-    safe_name = str(uuid.uuid4()) + ext
-    save_path = VIDEO_DIR / safe_name
-
-    with open(save_path, "wb") as f:
-        f.write(content)
-
-    video = PDCNVideo(
-        claim_id=claim.id,
-        tenant_id=current_user.tenant_id,
-        filename=safe_name,
-        original_name=file.filename,
-        file_size=len(content),
-        mime_type=file.content_type or "video/mp4",
-        description=description,
-        uploaded_by=current_user.id,
-    )
-    db.add(video)
-    db.commit()
-    db.refresh(video)
-
-    return {
-        "id": str(video.id),
-        "original_name": video.original_name,
-        "filename": video.filename,
-        "file_size": video.file_size,
-        "description": video.description,
-        "created_at": video.created_at.isoformat() if video.created_at else None,
-    }
-
-
-@router.get("/claims/{claim_id}/videos")
-def list_videos(
-    claim_id: str,
-    current_user: User = Depends(get_active_tenant_user),
-    db: Session = Depends(get_db),
-):
-    from app.models import PDCNVideo
-    videos = db.query(PDCNVideo).filter(
-        PDCNVideo.claim_id == claim_id,
-        PDCNVideo.tenant_id == current_user.tenant_id,
-    ).order_by(PDCNVideo.created_at).all()
-    return [{
-        "id": str(v.id),
-        "original_name": v.original_name,
-        "filename": v.filename,
-        "file_size": v.file_size,
-        "description": v.description,
-        "mime_type": v.mime_type,
-        "created_at": v.created_at.isoformat() if v.created_at else None,
-    } for v in videos]
-
-
-@router.delete("/claims/{claim_id}/videos/{video_id}")
-def delete_video(
-    claim_id: str,
-    video_id: str,
-    current_user: User = Depends(get_active_tenant_user),
-    db: Session = Depends(get_db),
-):
-    from app.models import PDCNVideo
-    video = db.query(PDCNVideo).filter(
-        PDCNVideo.id == video_id,
-        PDCNVideo.claim_id == claim_id,
-        PDCNVideo.tenant_id == current_user.tenant_id,
-    ).first()
-    if not video:
-        raise HTTPException(404, "Video not found")
-    try:
-        (VIDEO_DIR / video.filename).unlink(missing_ok=True)
-    except Exception:
-        pass
-    db.delete(video)
-    db.commit()
-    return {"message": "Video deleted"}
-
-
-@router.get("/videos/{filename}")
-def stream_video(
-    filename: str,
-    current_user: User = Depends(get_active_tenant_user),
-):
-    file_path = VIDEO_DIR / filename
-    if not file_path.exists():
-        raise HTTPException(404, "Video not found")
-    return FileResponse(
-        str(file_path),
-        media_type="video/mp4",
-        headers={"Accept-Ranges": "bytes"},
-    )
-
-
 # ─── Excel Upload for Line Items ──────────────────────────────
 
 @router.post("/claims/{claim_id}/items/excel-upload")
@@ -1375,18 +1342,12 @@ async def upload_items_excel(
             qty = int(float(qty_raw)) if qty_raw else 1
         except Exception:
             qty = 1
-        diff = ""
-        try:
-            ir = float(invoice_rate) if invoice_rate else 0
-            cr = float(claim_rate) if claim_rate else 0
-            diff = str(round(ir - cr, 2))
-        except Exception:
-            pass
-        total = ""
-        try:
-            total = str(round(qty * float(diff) if diff else 0, 2))
-        except Exception:
-            pass
+        _p, _a, _c, _diff, _tot, qty = _line_money({
+            "purchase_price": col(row, ["purchase price", "purchase_price"]),
+            "invoice_rate": invoice_rate, "claim_rate": claim_rate, "quantity": qty,
+        })
+        diff = str(_diff)
+        total = str(_tot)
         items.append({
             "sap_material_code": col(row, ["sap material", "sap_material", "material code"]),
             "brand_code":        col(row, ["brand code", "brand_code"]),
@@ -1425,24 +1386,22 @@ async def upload_items_excel(
             product_code=item["product_code"] or None,
             batch_no=item["batch_no"] or None,
             quantity=item["quantity"],
-            purchase_price=item["purchase_price"] or None,
-            invoice_rate=item["invoice_rate"],
-            claim_rate=item["claim_rate"],
-            difference_amt=item["difference_amt"],
+            purchase_price=_d(item["purchase_price"]),
+            invoice_rate=_d(item["invoice_rate"]),
+            claim_rate=_d(item["claim_rate"]),
+            difference_amt=_d(item["difference_amt"]),
             billed_to=item["billed_to"] or None,
             billed_date=_parse_date(item["billed_date"]),
             dealer_invoice_no=item["dealer_invoice_no"] or None,
             credit_note_type=item["credit_note_type"],
-            total_claim_amt=item["total_claim_amt"],
+            total_claim_amt=_d(item["total_claim_amt"]),
         )
         db.add(li)
 
     # Update totals
     claim.total_qty = sum(i["quantity"] for i in items)
-    try:
-        claim.total_amount = str(round(sum(float(i["total_claim_amt"] or 0) for i in items), 2))
-    except Exception:
-        pass
+    claim.total_amount = sum((_d(i["total_claim_amt"]) for i in items), Decimal("0.00"))
+    claim.has_manual_invoice = any(i["is_manual_invoice"] for i in items)
 
     try:
         db.commit()
@@ -1450,7 +1409,7 @@ async def upload_items_excel(
         db.rollback()
         raise HTTPException(500, str(e))
 
-    return {"uploaded": len(items), "total_qty": claim.total_qty, "total_amount": claim.total_amount}
+    return {"uploaded": len(items), "total_qty": claim.total_qty, "total_amount": _m(claim.total_amount, "0.00")}
 
 
 @router.get("/line-items-template/excel")
@@ -1555,6 +1514,8 @@ def serve_attachment(
     db: Session = Depends(get_db),
 ):
     """Serve a PDCN attachment file — checks the user has access to the claim."""
+    filename = Path(filename).name          # no path traversal
+    is_sa = current_user.role == UserRole.SUPER_ADMIN
     # Find the attachment and verify tenant access
     att = db.query(PDCNAttachment).filter(PDCNAttachment.filename == filename).first()
     if not att:
@@ -1562,7 +1523,7 @@ def serve_attachment(
         cn = db.query(CreditNote).filter(CreditNote.cn_filename == filename).first()
         if cn:
             claim = db.query(PDCNClaim).filter(PDCNClaim.id == cn.claim_id).first()
-            if claim and str(claim.tenant_id) != str(current_user.tenant_id):
+            if claim and not is_sa and str(claim.tenant_id) != str(current_user.tenant_id):
                 raise HTTPException(403, "Access denied")
             fpath = UPLOAD_DIR / filename
             if not fpath.exists():
@@ -1572,7 +1533,7 @@ def serve_attachment(
 
     # Verify tenant
     claim = db.query(PDCNClaim).filter(PDCNClaim.id == att.claim_id).first()
-    if not claim or str(claim.tenant_id) != str(current_user.tenant_id):
+    if not claim or (not is_sa and str(claim.tenant_id) != str(current_user.tenant_id)):
         raise HTTPException(403, "Access denied")
     if not can_view_claim(claim, current_user):
         raise HTTPException(403, "You do not have access to this claim")

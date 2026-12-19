@@ -120,7 +120,7 @@ SMTP_PORT=587
 SMTP_USER=your@gmail.com
 SMTP_PASSWORD=your-app-password
 SUPER_ADMIN_EMAIL=admin@yourcrm.com
-SUPER_ADMIN_PASSWORD=SuperAdmin@123
+SUPER_ADMIN_PASSWORD=(set in .env; change on first login)
 ```
 
 ### 4. Run the application
@@ -161,11 +161,19 @@ Then open: `http://localhost:8000/templates/login.html`
 
 ---
 
+## ✅ Checks and notifications
+
+- **Backend tests:** `cd backend && pytest` (needs `TEST_DATABASE_URL`, see `backend/.env.example`).
+- **Browser smoke test:** with the server running, `python ops/smoke_test.py` opens every page for every demo role and fails on any console or network error.
+- **Claim emails:** set `SMTP_USER` and `SMTP_PASSWORD` in `backend/.env`. Submitted, approved, rejected, sent-back, credit-note and closed events email the next person in the workflow. Without SMTP settings the mail is only written to the server log. Turn off with `ENABLE_EMAIL_NOTIFICATIONS=false`.
+- **WhatsApp button:** set `WHATSAPP_NUMBER` (digits with country code) in `backend/.env`.
+- **Reports:** Claims, Line items, Sales register, Qty utilisation, Claim ageing and Distributor summary, from Templates & Reports.
+
 ## 🔑 Demo Credentials
 
 | Role           | Email                  | Password       |
 |----------------|------------------------|----------------|
-| Super Admin    | admin@yourcrm.com      | SuperAdmin@123 |
+| Super Admin    | admin@yourcrm.com      | (set in .env; change on first login) |
 | Tenant Admin   | admin@acme.com         | Admin@1234     |
 | CN Team User   | alice@acme.com         | User@1234      |
 | Finance User   | bob@acme.com           | User@1234      |
@@ -303,7 +311,7 @@ Login ──► Verify credentials ──► Issue Access Token (30min) + Refres
 | `SMTP_USER` | Email sender address | Optional |
 | `SMTP_PASSWORD` | Email app password | Optional |
 | `SUPER_ADMIN_EMAIL` | Super admin email | `admin@yourcrm.com` |
-| `SUPER_ADMIN_PASSWORD` | Super admin password | `SuperAdmin@123` |
+| `SUPER_ADMIN_PASSWORD` | Super admin password | `(set in .env; change on first login)` |
 | `FRONTEND_URL` | Frontend base URL for email links | `http://localhost:8000` |
 
 ---
@@ -375,3 +383,34 @@ alembic history
 ## 📝 License
 
 MIT License — free for personal and commercial use.
+
+---
+
+## Operations & quality
+
+**Tests** (need a throw-away PostgreSQL database - its schema is dropped on every run):
+```
+cd backend
+pip install -r requirements-dev.txt
+set TEST_DATABASE_URL=postgresql+psycopg2://postgres:PASSWORD@localhost:5432/crm_test
+pytest -q
+```
+
+**Migrations:** `start.bat` runs `migrate.py` (idempotent). `alembic/versions/002_fix_first_hardening.py` is the
+same change-set for Alembic users: on an existing database run `alembic stamp 001_add_dual_role_fields`
+then `alembic upgrade head`.
+
+**Backups:** `ops/backup.sh` (Linux, cron) and `ops/backup.bat` (Windows Task Scheduler) dump the database and
+uploaded files and keep 14 days. Restore with `ops/restore.sh <dump>`. Copy the backups off the server as well.
+
+**Production guard:** with `APP_ENV=production` the app refuses to start while `SECRET_KEY`, `JWT_SECRET_KEY`
+or `SUPER_ADMIN_PASSWORD` are defaults/too short, or `DEBUG=True`. Generate keys with
+`python -c "import secrets;print(secrets.token_urlsafe(48))"`.
+
+## Live demo
+
+The landing and login pages have a **Try live demo** button. It signs the visitor in to a separate
+"Demo Workspace" tenant as a Distributor, CN team, Finance, CFA or Organisation admin user, with sample claims
+in every status. The demo users have random passwords nobody knows (access is only through
+`POST /api/v1/auth/demo-login`), password changes and resets are blocked for them, and the sample data is rebuilt
+every `DEMO_RESET_HOURS` hours. Set `ENABLE_DEMO=false` in `.env` to turn the demo off.

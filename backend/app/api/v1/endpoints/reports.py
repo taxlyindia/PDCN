@@ -28,6 +28,11 @@ from app.models import (
 )
 from app.api.v1.endpoints.pdcn import can_view_claim, get_visible_claims
 
+
+def _n(v, blank=""):
+    """Numeric DB value -> float for Excel (None -> blank, keeps real zeros)."""
+    return blank if v is None else float(v)
+
 router = APIRouter(prefix="/reports", tags=["Reports"])
 
 
@@ -195,9 +200,9 @@ def export_claims_excel(
     base_headers = [
         "Claim No", "Dealer Name", "Dealer Code", "Request Date",
         "Region", "State", "Sales Person", "Claim Type",
-        "Total Qty", "Total Amount (₹)", "Status", "Submitted At",
+        "Total Qty", "Total Amount (₹)", "Status", "Submitted At", "Manual Invoice?",
     ]
-    base_widths = [18, 22, 14, 14, 14, 14, 18, 16, 10, 18, 20, 16]
+    base_widths = [18, 22, 14, 14, 14, 14, 18, 16, 10, 18, 20, 16, 14]
 
     # Remarks columns — role-specific
     if is_finance(role):
@@ -239,9 +244,10 @@ def export_claims_excel(
             c.sales_person or "",
             (c.claim_type or "").upper(),
             c.total_qty,
-            c.total_amount,
+            _n(c.total_amount, 0),
             (c.status or "").replace("_", " ").upper(),
             c.submitted_at.strftime("%d-%m-%Y") if c.submitted_at else "",
+            "YES - verify" if c.has_manual_invoice else "No",
         ]
 
         if is_finance(role):
@@ -414,16 +420,16 @@ def export_line_items_excel(
                     item.product_code or "",
                     item.batch_no or "",
                     item.quantity or 0,
-                    item.purchase_price or "",
-                    item.invoice_rate or "",
-                    item.claim_rate or "",
-                    item.difference_amt or "",
+                    _n(item.purchase_price),
+                    _n(item.invoice_rate),
+                    _n(item.claim_rate),
+                    _n(item.difference_amt),
                     item.billed_to or "",
                     item.billed_date.strftime("%d-%m-%Y") if item.billed_date else "",
                     item.dealer_invoice_no or "",
                     item.credit_note_type or "CR1",
                     item.tax or "",
-                    item.total_claim_amt or "",
+                    _n(item.total_claim_amt),
                 ]
             else:
                 item_vals = [""] * len(item_headers)
@@ -902,3 +908,72 @@ def export_single_claim_excel(
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f'attachment; filename="{fname}"'})
 
+
+
+# ── Ageing and distributor-wise summaries ───────────────────────
+_OPEN_STATUSES = ("submitted", "cn_approved", "finance_approved", "cn_generated")
+_WAITING_ON = {"submitted": "CN team", "cn_approved": "Finance", "finance_approved": "CFA", "cn_generated": "Closure"}
+
+
+@router.get("/ageing/excel")
+def export_ageing_excel(
+    current_user: User = Depends(get_active_tenant_user),
+    db: Session = Depends(get_db),
+):
+    """Open claims with the number of days they have been waiting at their current stage."""
+    claims = [c for c in get_role_filtered_claims(db, current_user.tenant_id, current_user)
+              if str(c.status) in _OPEN_STATUSES]
+    now = datetime.utcnow()
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Claim ageing"
+    headers = ["Claim No", "Distributor", "Status", "Waiting on", "Submitted", "Days open", "Age band", "Amount"]
+    style_ws(ws, headers, [22, 30, 18, 14, 14, 10, 12, 16])
+    rows = []
+    for c in claims:
+        since = c.submitted_at or c.created_at or now
+        days = max(0, (now - since).days)
+        band = "0-3 days" if days <= 3 else "4-7 days" if days <= 7 else "8-15 days" if days <= 15 else "16+ days"
+        rows.append((days, [c.claim_no, c.dealer_name, str(c.status).replace("_", " ").title(),
+                            _WAITING_ON.get(str(c.status), ""), since.strftime("%d %b %Y"), days, band,
+                            float(c.total_amount or 0)]))
+    for i, (_, r) in enumerate(sorted(rows, key=lambda x: -x[0]), start=2):
+        for j, v in enumerate(r, start=1):
+            style_data_cell(ws.cell(row=i, column=j, value=v), alt=(i % 2 == 0))
+        ws.cell(row=i, column=8).number_format = "#,##0.00"
+    return make_excel_response(wb, "claim_ageing_%s.xlsx" % now.strftime("%Y%m%d"))
+
+
+@router.get("/distributor-summary/excel")
+def export_distributor_summary_excel(
+    current_user: User = Depends(get_active_tenant_user),
+    db: Session = Depends(get_db),
+):
+    """One row per distributor: number of claims by stage and total claimed value."""
+    claims = get_role_filtered_claims(db, current_user.tenant_id, current_user)
+    agg = {}
+    for c in claims:
+        a = agg.setdefault(c.dealer_name or "-", {"n": 0, "open": 0, "closed": 0, "rej": 0, "amt": 0.0, "cn": 0.0})
+        st = str(c.status)
+        a["n"] += 1
+        a["amt"] += float(c.total_amount or 0)
+        if st in _OPEN_STATUSES or st == "draft":
+            a["open"] += 1
+        elif st == "completed":
+            a["closed"] += 1
+        else:
+            a["rej"] += 1
+        if st in ("cn_generated", "completed"):
+            a["cn"] += float(c.total_amount or 0)
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Distributor summary"
+    headers = ["Distributor", "Claims", "In progress", "Closed", "Rejected / sent back", "Total claimed", "Credit note value"]
+    style_ws(ws, headers, [34, 10, 13, 10, 20, 18, 18])
+    for i, (name, a) in enumerate(sorted(agg.items(), key=lambda kv: -kv[1]["amt"]), start=2):
+        vals = [name, a["n"], a["open"], a["closed"], a["rej"], a["amt"], a["cn"]]
+        for j, v in enumerate(vals, start=1):
+            style_data_cell(ws.cell(row=i, column=j, value=v), alt=(i % 2 == 0))
+        ws.cell(row=i, column=6).number_format = "#,##0.00"
+        ws.cell(row=i, column=7).number_format = "#,##0.00"
+    return make_excel_response(wb, "distributor_summary_%s.xlsx" % datetime.utcnow().strftime("%Y%m%d"))

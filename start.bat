@@ -1,123 +1,120 @@
 @echo off
-title PDCN CRM — Startup
+setlocal
+set "PYTHONUTF8=1"
+title PDCN CRM - Startup
 color 0B
 
 echo.
 echo  ============================================
-echo    PDCN CRM — Local Server Startup
+echo    PDCN CRM - Local Server Startup
 echo  ============================================
 echo.
 
-:: ─── Kill any process already using port 8000 ────────────
+REM --- Free port 8000 if an old server is still running ---
 echo  [CLEANUP] Checking for processes on port 8000...
 for /f "tokens=5" %%a in ('netstat -aon ^| findstr ":8000 " ^| findstr "LISTENING"') do (
-    echo  [CLEANUP] Killing PID %%a on port 8000...
+    echo  [CLEANUP] Stopping PID %%a on port 8000...
     taskkill /PID %%a /F >nul 2>&1
 )
-
-:: ─── Kill any lingering uvicorn / python processes ────────
-echo  [CLEANUP] Terminating any existing uvicorn processes...
-taskkill /F /IM uvicorn.exe >nul 2>&1
-
-:: Kill python processes running main:app or uvicorn
-for /f "tokens=2" %%a in ('tasklist /FI "IMAGENAME eq python.exe" /NH 2^>nul ^| findstr /i "python"') do (
-    wmic process where "ProcessId=%%a" get CommandLine /value 2>nul | findstr /i "uvicorn\|main:app" >nul 2>&1
-    if not errorlevel 1 (
-        echo  [CLEANUP] Killing python PID %%a (uvicorn worker^)...
-        taskkill /PID %%a /F >nul 2>&1
-    )
-)
-
-:: Small pause to let ports release
 timeout /t 2 >nul
-
-echo  [OK] Port 8000 is now free.
+echo  [OK] Port 8000 is free.
 echo.
 
-:: ─── Check Python ─────────────────────────────────────────
-python --version >nul 2>&1
-if errorlevel 1 (
+REM --- Find Python (python, then the py launcher) ---
+set "PY="
+python --version >nul 2>&1 && set "PY=python"
+if not defined PY (
+    py -3 --version >nul 2>&1 && set "PY=py -3"
+)
+if not defined PY (
     echo  [ERROR] Python is not installed or not in PATH.
-    echo  Download Python 3.10+ from https://python.org
+    echo  Install Python 3.10 - 3.13 from https://python.org and tick "Add python.exe to PATH".
+    echo  If Python is installed, turn OFF the Microsoft Store "python.exe" alias:
+    echo  Settings - Apps - Advanced app settings - App execution aliases.
     pause
     exit /b 1
 )
+%PY% --version
 
-:: ─── Navigate to backend ──────────────────────────────────
 cd /d "%~dp0backend"
 
-:: ─── Create venv if not present ───────────────────────────
-if not exist "venv\Scripts\activate.bat" (
+REM --- Create venv if missing ---
+if not exist "venv\Scripts\python.exe" (
     echo  [SETUP] Creating virtual environment...
-    python -m venv venv
+    %PY% -m venv venv
     if errorlevel 1 (
         echo  [ERROR] Failed to create virtual environment.
         pause
         exit /b 1
     )
-    echo  [OK] Virtual environment created.
 )
 
-:: ─── Activate venv ────────────────────────────────────────
-echo  [INFO] Activating virtual environment...
-call venv\Scripts\activate.bat
+REM --- From here on use the venv python directly ---
+set "VPY=%~dp0backend\venv\Scripts\python.exe"
 
-:: ─── Install dependencies ─────────────────────────────────
-echo  [INFO] Installing/updating dependencies...
-pip install -r requirements.txt --quiet
+echo  [INFO] Installing / updating dependencies (first run takes a few minutes)...
+"%VPY%" -m pip install --upgrade pip --quiet
+"%VPY%" -m pip install -r requirements.txt
 if errorlevel 1 (
-    echo  [ERROR] Failed to install dependencies.
+    echo.
+    echo  [ERROR] Failed to install dependencies. Scroll up for the reason.
+    echo  Tip: use Python 3.10 - 3.13 ^(3.14 may not have wheels yet^).
     pause
     exit /b 1
 )
 echo  [OK] Dependencies ready.
 
-:: ─── Check .env file ──────────────────────────────────────
+REM --- .env check ---
 if not exist ".env" (
-    echo  [SETUP] .env not found. Copying from .env.example...
+    echo  [SETUP] .env not found - copying .env.example. EDIT backend\.env, then run start.bat again.
     copy ".env.example" ".env" >nul
-    echo  [WARN] Edit backend\.env with your actual config before production.
+    notepad ".env"
+    pause
+    exit /b 1
 )
-
-:: ─── Run migrations ───────────────────────────────────────
-echo  [INFO] Running database migrations...
-python migrate.py
-if errorlevel 1 (
-    echo  [ERROR] Migration failed. Check your DATABASE_URL in .env
+findstr /C:"YOUR_DB_PASSWORD" ".env" >nul 2>&1
+if not errorlevel 1 (
+    echo  [ERROR] backend\.env still contains YOUR_DB_PASSWORD. Put your PostgreSQL password there
+    echo  ^(write @ as %%40, # as %%23, / as %%2F^) and run start.bat again.
     pause
     exit /b 1
 )
 
-:: ─── Seed database (first run only) ──────────────────────
-set SEED_FLAG=.seed_done
-if not exist "%SEED_FLAG%" (
-    echo  [SETUP] Seeding demo data...
-    python seed.py
-    if not errorlevel 1 (
-        echo 1 > "%SEED_FLAG%"
-        echo  [OK] Demo data seeded.
-    ) else (
-        echo  [WARN] Seed failed — check logs above.
-    )
-) else (
-    echo  [INFO] Seed already done. Skipping.
+REM --- Migrations ---
+echo  [INFO] Running database migrations...
+"%VPY%" migrate.py
+if errorlevel 1 (
+    echo.
+    echo  [ERROR] Migration failed. Check DATABASE_URL in backend\.env:
+    echo    - PostgreSQL service is running
+    echo    - the database in the URL exists ^(create it first in pgAdmin^)
+    echo    - the password is correct and URL-encoded
+    pause
+    exit /b 1
 )
 
-:: ─── Start FastAPI Server ─────────────────────────────────
+REM --- Seed (first run only) ---
+if not exist ".seed_done" (
+    echo  [SETUP] Seeding initial data...
+    "%VPY%" seed.py
+    if not errorlevel 1 (
+        echo 1 > ".seed_done"
+    ) else (
+        echo  [WARN] Seed failed - see messages above.
+    )
+)
+
 echo.
 echo  ============================================
-echo    Starting FastAPI Backend Server...
-echo    URL:  http://localhost:8000
-echo    Docs: http://localhost:8000/docs
+echo    Starting server...   http://localhost:8000
+echo    API docs:            http://localhost:8000/api/docs
+echo    Keep this window open. Press Ctrl+C to stop.
 echo  ============================================
 echo.
 
-:: Open browser after 3 seconds
-start /b cmd /c "timeout /t 3 >nul && start http://localhost:8000"
+start "" /b cmd /c "timeout /t 4 >nul && start http://localhost:8000"
 
-:: Start Uvicorn (fresh)
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-
+"%VPY%" -m uvicorn main:app --host 127.0.0.1 --port 8000
 echo.
-echo  [INFO] Server stopped.
+echo  [INFO] Server stopped or failed to start - read the messages above.
 pause

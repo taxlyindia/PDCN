@@ -38,7 +38,7 @@ async function deleteDraft(claimId, claimNo){
     } else {
       showToast('Delete failed: ' + msg, 'error');
       delete _deleting[claimId];
-      if(btn){ btn.disabled = false; btn.style.opacity = '1'; btn.textContent = '🗑 Delete'; }
+      if(btn){ btn.disabled = false; btn.style.opacity = '1'; btn.textContent = 'Delete'; }
     }
   }
 }
@@ -112,31 +112,32 @@ tr:hover td{background:var(--blue-pale)}
 .notif-bell{position:relative;cursor:pointer;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--cobalt-pale)}
 .notif-badge{position:absolute;top:-4px;right:-4px;background:#ef4444;color:#fff;font-size:10px;font-weight:700;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 3px}
 </style>
+<link rel="stylesheet" href="/static/css/premium.css"/>
+<link rel="icon" type="image/svg+xml" href="/static/img/logo-mark.svg"/>
 </head>
 <body>
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="icon">T</div>
+    <div class="icon"><img src="/static/img/logo-mark.svg" alt="" width="36" height="36" style="display:block;width:100%;height:100%"/></div>
     <div>
       <div class="name">PDCN <span>CRM</span></div>
-      <div class="badge">Workflow</div>
+      <div class="badge">by Taxly</div>
     </div>
   </div>
   <div class="sidebar-section">
     <div class="sidebar-section-label">PDCN Workflow</div>
-    <a class="nav-item active" href="/templates/pdcn-dashboard.html" id="snav-dashboard"><span class="nav-icon">📊</span>Dashboard</a>
-    <a class="nav-item" href="/templates/pdcn-new-claim.html" id="nav-new-claim" style="display:none"><span class="nav-icon">➕</span>New Claim</a>
-    <a class="nav-item" href="/templates/pdcn-sales-register.html" id="nav-sales" style="display:none"><span class="nav-icon">📊</span>Sales Register</a>
-    <a class="nav-item" href="/templates/pdcn-dashboard.html" id="nav-my-claims"><span class="nav-icon">📄</span>My Claims</a>
-      <a class="nav-item" href="/templates/chat.html"><span class="nav-icon">💬</span>Chat <span id="chat-unread-badge" style="display:none;background:#ef4444;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:4px">0</span></a>
-    <a class="nav-item" href="/templates/pdcn-sales-template.html" id="snav-template"><span class="nav-icon">📥</span>Templates &amp; Reports</a>
-    <a class="nav-item" href="/templates/help-videos.html"><span class="nav-icon">🎓</span>Help &amp; Training</a>
+    <a class="nav-item active" href="/templates/pdcn-dashboard.html" id="snav-dashboard"><span class="nav-icon"></span>Dashboard</a>
+    <a class="nav-item" href="/templates/pdcn-new-claim.html" id="nav-new-claim" style="display:none"><span class="nav-icon"></span>New Claim</a>
+    <a class="nav-item" href="/templates/pdcn-sales-register.html" id="nav-sales" style="display:none"><span class="nav-icon"></span>Sales Register</a>
+    <a class="nav-item" href="/templates/pdcn-dashboard.html" id="nav-my-claims"><span class="nav-icon"></span>My Claims</a>
+      <a class="nav-item" href="/templates/chat.html"><span class="nav-icon"></span>Chat <span id="chat-unread-badge" style="display:none;background:#ef4444;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:4px">0</span></a>
+    <a class="nav-item" href="/templates/pdcn-sales-template.html" id="snav-template"><span class="nav-icon"></span>Templates &amp; Reports</a>
   </div>
   <div class="sidebar-footer">
     <div class="user-card">
       <div class="user-avatar" id="t-avatar">U</div>
       <div class="user-info"><div class="user-name" id="t-name">User</div><div class="user-role" id="t-role">Member</div></div>
-      <button class="logout-btn" id="logout-btn">⏻</button>
+      <button class="logout-btn" id="logout-btn" title="Sign out" aria-label="Sign out"></button>
     </div>
   </div>
 </aside>
@@ -146,7 +147,7 @@ tr:hover td{background:var(--blue-pale)}
     <span class="topbar-title" id="page-topbar-title">PDCN Dashboard</span>
     <div style="display:flex;gap:10px;align-items:center">
       <button class="notif-bell" id="notif-btn" onclick="toggleNotif()">
-        🔔 <span class="notif-badge" id="notif-count" style="display:none">0</span>
+        <span class="notif-badge" id="notif-count" style="display:none">0</span>
       </button>
     </div>
   </div>
@@ -165,7 +166,7 @@ tr:hover td{background:var(--blue-pale)}
 
     <!-- Filters -->
     <div class="filters-bar">
-      <input class="filter-input" id="search-inp" placeholder="🔍 Search claim / dealer…" style="flex:1;min-width:160px" oninput="debounceLoad()"/>
+      <input class="filter-input" id="search-inp" placeholder="Search by claim number or distributor" style="flex:1;min-width:160px" oninput="debounceLoad()"/>
       <select class="filter-select" id="status-filter" onchange="loadClaims()">
         <option value="">All Statuses</option>
         <option value="draft">Draft</option>
@@ -181,24 +182,31 @@ tr:hover td{background:var(--blue-pale)}
       </select>
       <input class="filter-input" id="date-from" type="date" onchange="loadClaims()" title="From date"/>
       <input class="filter-input" id="date-to" type="date" onchange="loadClaims()" title="To date"/>
-      <button class="btn btn-ghost" onclick="clearFilters()" style="font-size:12px">✕ Clear</button>
+      <label style="font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:5px;cursor:pointer" title="Show only claims with manual-invoice lines"><input type="checkbox" id="manual-only" onchange="page=1;loadClaims()"/> Manual only</label>
+      <button class="btn btn-ghost" onclick="clearFilters()" style="font-size:12px">Clear</button>
     </div>
 
     <!-- Table -->
     <div class="table-card">
       <div style="padding:14px 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)">
         <span id="table-count" style="font-size:13px;color:var(--muted)">Loading…</span>
-        <div style="display:flex;gap:8px">
-          <button class="btn btn-ghost" style="font-size:12px" onclick="exportExcel()">⬇ Export Excel</button>
-          <button class="btn btn-ghost" style="font-size:12px" onclick="window.location.href='/templates/pdcn-new-claim.html'" id="btn-new-claim">➕ New Claim</button>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span id="bulk-bar" style="display:none;gap:6px;align-items:center">
+            <span id="bulk-count" style="font-size:12px;color:var(--muted)"></span>
+            <button class="btn-action btn-approve" onclick="bulkAct('approve')">Approve selected</button>
+            <button class="btn-action btn-reject" onclick="bulkAct('reject')">Reject selected</button>
+          </span>
+          <button class="btn btn-ghost" style="font-size:12px" onclick="exportExcel()">Export Excel</button>
+          <button class="btn btn-ghost" style="font-size:12px" onclick="window.location.href='/templates/pdcn-new-claim.html'" id="btn-new-claim">New Claim</button>
         </div>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
+              <th style="width:30px"><input type="checkbox" id="sel-all" onchange="toggleAll(this)" title="Select all actionable claims on this page"/></th>
               <th>Claim No</th>
-              <th>Dealer</th>
+              <th>Distributor</th>
               <th>Date</th>
               <th>Qty</th>
               <th>Amount</th>
@@ -206,14 +214,14 @@ tr:hover td{background:var(--blue-pale)}
               <th>Action</th>
             </tr>
           </thead>
-          <tbody id="claims-tbody"><tr><td colspan="7" style="text-align:center;padding:40px;color:var(--muted)">Loading claims…</td></tr></tbody>
+          <tbody id="claims-tbody"><tr><td colspan="8" style="text-align:center;padding:40px;color:var(--muted)">Loading claims…</td></tr></tbody>
         </table>
       </div>
       <div class="pagination">
         <span id="page-info">—</span>
         <div class="page-btns">
           <button class="page-btn" id="prev-btn">← Prev</button>
-          <button class="page-btn" id="next-btn">Next →</button>
+          <button class="page-btn" id="next-btn">Next</button>
         </div>
       </div>
     </div>
@@ -250,12 +258,12 @@ document.addEventListener('DOMContentLoaded',function(){
 
   // Set role-specific topbar greeting
   var roleGreetings = {
-    dealer: '📦 My PDCN Claims',
-    cn_team: '📋 CN Team — Claims Inbox',
-    finance_team: '💼 Finance Team — Claims Review',
-    cfa_team: '📄 CFA Team — Credit Notes',
-    finance_cfa_team: '💼 Finance & CFA — Full Access',
-    tenant_admin: '🏢 Organisation Overview'
+    dealer: 'My PDCN Claims',
+    cn_team: 'CN Team — Claims Inbox',
+    finance_team: 'Finance Team — Claims Review',
+    cfa_team: 'CFA Team — Credit Notes',
+    finance_cfa_team: 'Finance & CFA — Full Access',
+    tenant_admin: 'Organisation Overview'
   };
   var titleEl = document.getElementById('page-topbar-title');
   if(titleEl) titleEl.textContent = roleGreetings[u.role] || 'PDCN Dashboard';
@@ -271,7 +279,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var ns=document.getElementById('nav-sales'); if(ns) ns.style.display=(['finance_team','finance_cfa_team'].includes(role)?'':'none');
     // My Claims label
     var mc=document.getElementById('nav-my-claims');
-    if(mc) mc.innerHTML='<span class="nav-icon">📄</span>'+(role==='dealer'?'My Claims':'All Claims');
+    if(mc) mc.innerHTML='<span class="nav-icon"></span>'+(role==='dealer'?'My Claims':'All Claims');
   })();
   if(u.company_name)document.getElementById('t-company').textContent=u.company_name;
 
@@ -317,25 +325,40 @@ function statusPill(s){
 async function loadDashboard(){
   try{
     var d=await callAPI('/pdcn/dashboard');
-    var cards=[
-      {k:'submitted',l:'Submitted',c:'#6366f1'},
-      {k:'cn_approved',l:'CN Approved',c:'#06b6d4'},
-      {k:'finance_approved',l:'Fin. Approved',c:'#10b981'},
-      {k:'cn_generated',l:'CN Generated',c:'#0ea5e9'},
-      {k:'completed',l:'Completed',c:'#8b5cf6'},
-      {k:'cn_rejected',l:'CN Rejected',c:'#ef4444'},
-      {k:'finance_rejected',l:'Fin. Rejected',c:'#f59e0b'},
-      {k:'sent_back',l:'Sent Back',c:'#f97316'},
-      {k:'draft',l:'Draft',c:'#6b7280'},
+    var cur=document.getElementById('status-filter').value;
+    var manualOn=document.getElementById('manual-only').checked;
+    var stages=[
+      {k:'draft',l:'Draft',s:'Not yet submitted'},
+      {k:'submitted',l:'Submitted',s:'Awaiting CN team'},
+      {k:'cn_approved',l:'CN approved',s:'Awaiting Finance'},
+      {k:'finance_approved',l:'Finance approved',s:'Awaiting CFA'},
+      {k:'cn_generated',l:'Credit note issued',s:'Awaiting closure'},
+      {k:'completed',l:'Completed',s:'Closed'}
     ];
+    var exc=[
+      {k:'sent_back',l:'Sent back',cls:'warn'},
+      {k:'cn_rejected',l:'Rejected by CN team',cls:'bad'},
+      {k:'finance_rejected',l:'Rejected by Finance',cls:'bad'}
+    ];
+    var html='<section class="pd-pipe" aria-label="Claims by stage">'+
+      '<div class="pd-pipe-head"><h2>Claims by stage</h2><p>'+(d.total||0)+' in total. Select a stage to filter the list.</p></div>'+
+      '<div class="pd-stages">'+stages.map(function(x){
+        var n=d[x.k]||0;
+        return '<button type="button" class="pd-stage'+(n?' has':'')+(cur===x.k?' sel':'')+'" onclick="filterByStatus(\''+x.k+'\')">'+
+          '<span class="pd-stage-n">'+n+'</span><span class="pd-stage-l">'+x.l+'</span><span class="pd-stage-s">'+x.s+'</span></button>';
+      }).join('')+'</div>'+
+      '<div class="pd-exc"><span>Needs attention</span>'+
+        exc.map(function(x){return '<button type="button" class="'+x.cls+'" onclick="filterByStatus(\''+x.k+'\')">'+x.l+' <b>'+(d[x.k]||0)+'</b></button>';}).join('')+
+        '<button type="button" class="warn" onclick="toggleManual()">Manual invoices <b>'+(d.manual_flagged||0)+'</b></button>'+
+      '</div></section>';
     var grid=document.getElementById('kpi-grid');
-    grid.innerHTML=cards.map(function(c){
-      return '<div class="kpi-card kpi-'+c.k+'" onclick="filterByStatus(\''+c.k+'\')">'+
-        '<div class="kpi-num" style="color:'+c.c+'">'+d[c.k]+'</div>'+
-        '<div class="kpi-label">'+c.l+'</div>'+
-      '</div>';
-    }).join('');
+    grid.className='';grid.style.display='block';grid.style.marginBottom='0';
+    grid.innerHTML=html;
   }catch(e){console.warn('dashboard err',e);}
+}
+function toggleManual(){
+  var m=document.getElementById('manual-only');m.checked=!m.checked;
+  page=1;loadClaims();loadDashboard();
 }
 
 async function loadClaims(){
@@ -348,68 +371,105 @@ async function loadClaims(){
   if(st)url+='&status='+st;
   if(df)url+='&date_from='+df;
   if(dt)url+='&date_to='+dt;
+  if(document.getElementById('manual-only').checked)url+='&manual_only=true';
   try{
     var d=await callAPI(url);
     total=d.total;
     renderTable(d.claims);
+    document.getElementById('sel-all').checked=false;updateBulkBar();
     document.getElementById('table-count').textContent=total+' claims';
     document.getElementById('page-info').textContent='Page '+page+' of '+d.pages;
     document.getElementById('prev-btn').disabled=(page<=1);
     document.getElementById('next-btn').disabled=(page>=d.pages);
   }catch(e){
-    document.getElementById('claims-tbody').innerHTML='<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--muted)">'+e.message+'</td></tr>';
+    document.getElementById('claims-tbody').innerHTML='<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--muted)">'+e.message+'</td></tr>';
   }
 }
 
 function renderTable(claims){
   var tbody=document.getElementById('claims-tbody');
   if(!claims||!claims.length){
-    tbody.innerHTML='<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--muted)">No claims found</td></tr>';
+    tbody.innerHTML='<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--muted)">No claims match these filters. Clear the filters, or select New Claim to raise one.</td></tr>';
     return;
   }
   tbody.innerHTML=claims.map(function(c){
-    var date=c.request_date?new Date(c.request_date).toLocaleDateString('en-IN'):'—';
+    var date=c.request_date?pdDate(c.request_date):'—';
     var actions=getActions(c);
     return '<tr>'+
-      '<td><span class="claim-no" onclick="viewClaim(\''+c.id+'\')">'+c.claim_no+'</span></td>'+
+      '<td>'+(bulkEligible(c)?'<input type="checkbox" class="bulk-cb" value="'+c.id+'" onchange="updateBulkBar()"/>':'')+'</td>'+
+      '<td><span class="claim-no" onclick="viewClaim(\''+c.id+'\')">'+c.claim_no+'</span>'+(c.has_manual_invoice?'<span class="pd-flag" title="Contains manual-invoice lines that were not checked against the sales register">Manual invoice</span>':'')+'</td>'+
       '<td>'+c.dealer_name+'</td>'+
       '<td style="color:var(--tx-3)">'+date+'</td>'+
       '<td>'+c.total_qty+'</td>'+
-      '<td style="font-weight:600">₹'+c.total_amount+'</td>'+
+      '<td style="font-weight:600">₹'+pdInr(c.total_amount)+'</td>'+
       '<td>'+statusPill(c.status)+'</td>'+
-      '<td><div style="display:flex;gap:6px;flex-wrap:wrap">'+actions+'</div></td>'+
+      '<td><div style="display:flex;gap:6px;flex-wrap:nowrap">'+actions+'</div></td>'+
     '</tr>';
   }).join('');
+}
+
+function bulkEligible(c){
+  if(c.status==='submitted')return ['cn_team','finance_cfa_team','super_admin','tenant_admin'].includes(userRole);
+  if(c.status==='cn_approved')return ['finance_team','finance_cfa_team','super_admin','tenant_admin'].includes(userRole);
+  return false;
+}
+function selectedIds(){return Array.prototype.map.call(document.querySelectorAll('.bulk-cb:checked'),function(x){return x.value;});}
+function updateBulkBar(){
+  var n=selectedIds().length;
+  var bar=document.getElementById('bulk-bar');
+  bar.style.display=n?'flex':'none';
+  document.getElementById('bulk-count').textContent=n+' selected';
+}
+function toggleAll(box){
+  document.querySelectorAll('.bulk-cb').forEach(function(x){x.checked=box.checked;});
+  updateBulkBar();
+}
+async function bulkAct(action){
+  var ids=selectedIds();
+  if(!ids.length)return;
+  var remarks='';
+  if(action!=='approve'){
+    remarks=prompt('Remarks for rejecting '+ids.length+' claim(s) (required):','');
+    if(!remarks||!remarks.trim())return;
+  }else if(!confirm('Approve '+ids.length+' selected claim(s)?'))return;
+  try{
+    var r=await callAPI('/pdcn/claims/bulk-action',{method:'POST',body:JSON.stringify({claim_ids:ids,action:action,remarks:remarks})});
+    var failed=r.results.filter(function(x){return !x.ok;});
+    alert(r.succeeded+' of '+r.processed+' claim(s) updated.'+(failed.length?'\n\nNot updated:\n'+failed.map(function(x){return (x.claim_no||x.id)+': '+x.detail;}).join('\n'):''));
+    document.getElementById('sel-all').checked=false;
+    loadDashboard();loadClaims();updateBulkBar();
+  }catch(e){alert('Bulk action failed: '+e.message);}
 }
 
 function getActions(c){
   var btns='<button class="btn-action btn-view" onclick="viewClaim(\''+c.id+'\')">View</button>';
   var role=userRole;
   if(c.status==='submitted'&&['cn_team','finance_cfa_team','super_admin','tenant_admin'].includes(role)){
-    btns+='<button class="btn-action btn-approve" onclick="openAction(\''+c.id+'\',\'cn_approve\')">✓ Approve</button>';
-    btns+='<button class="btn-action btn-reject" onclick="openAction(\''+c.id+'\',\'cn_reject\')">✕ Reject</button>';
+    btns+='<button class="btn-action btn-approve" onclick="openAction(\''+c.id+'\',\'cn_approve\')">Approve</button>';
+    btns+='<button class="btn-action btn-reject" onclick="openAction(\''+c.id+'\',\'cn_reject\')">Reject</button>';
     btns+='<button class="btn-action" style="background:#ffedd5;color:#ea580c;border:1px solid rgba(249,115,22,.3)" onclick="openAction(\''+c.id+'\',\'send_back\')">↩ Send Back</button>';
   }
   if(c.status==='cn_approved'&&['finance_team','finance_cfa_team','super_admin','tenant_admin'].includes(role)){
-    btns+='<button class="btn-action btn-approve" onclick="openAction(\''+c.id+'\',\'fin_approve\')">✓ Fin Approve</button>';
-    btns+='<button class="btn-action btn-reject" onclick="openAction(\''+c.id+'\',\'fin_reject\')">✕ Fin Reject</button>';
+    btns+='<button class="btn-action btn-approve" onclick="openAction(\''+c.id+'\',\'fin_approve\')">Approve</button>';
+    btns+='<button class="btn-action btn-reject" onclick="openAction(\''+c.id+'\',\'fin_reject\')">Reject</button>';
   }
   if(c.status==='finance_approved'&&['cfa_team','finance_cfa_team','super_admin','tenant_admin'].includes(role)){
-    btns+='<button class="btn-action" style="background:#e0f2fe;color:#0284c7;border:1px solid rgba(14,165,233,.3)" onclick="window.location.href=\'/templates/pdcn-credit-note.html?id='+c.id+'\'">📄 Generate CN</button>';
+    btns+='<button class="btn-action" style="background:#e0f2fe;color:#0284c7;border:1px solid rgba(14,165,233,.3)" onclick="window.location.href=\'/templates/pdcn-credit-note.html?id='+c.id+'\'">Generate CN</button>';
   }
   if(c.status==='cn_generated'&&['cfa_team','finance_cfa_team','super_admin','tenant_admin'].includes(role)){
-    btns+='<button class="btn-action btn-approve" onclick="completeClaim(\''+c.id+'\')">✓ Complete</button>';
+    btns+='<button class="btn-action btn-approve" onclick="completeClaim(\''+c.id+'\')">Complete</button>';
   }
   if((c.status==='draft'||c.status==='sent_back')&&['dealer','super_admin','tenant_admin'].includes(role)){
-    btns+='<button class="btn-action" style="background:var(--blue-pale);color:var(--primary);border:1px solid var(--blue-border)" onclick="window.location.href=\'/templates/pdcn-new-claim.html?id='+c.id+'\'">✏ Edit</button>';
-    btns+='<button class="btn-action" style="background:#fee2e2;color:#dc2626;border:1px solid rgba(220,38,38,.3)" onclick="deleteDraft(\''+c.id+'\',\''+c.claim_no+'\')">🗑 Delete</button>';
+    btns+='<button class="btn-action" style="background:var(--blue-pale);color:var(--primary);border:1px solid var(--blue-border)" onclick="window.location.href=\'/templates/pdcn-new-claim.html?id='+c.id+'\'">Edit</button>';
+    btns+='<button class="btn-action" style="background:#fee2e2;color:#dc2626;border:1px solid rgba(220,38,38,.3)" onclick="deleteDraft(\''+c.id+'\',\''+c.claim_no+'\')">Delete</button>';
   }
   return btns;
 }
 
 function filterByStatus(s){
-  document.getElementById('status-filter').value=s;
-  page=1;loadClaims();
+  var sel=document.getElementById('status-filter');
+  sel.value=(sel.value===s)?'':s;
+  page=1;loadClaims();loadDashboard();
 }
 function debounceLoad(){clearTimeout(debTimer);debTimer=setTimeout(function(){page=1;loadClaims();},350);}
 function clearFilters(){
@@ -417,6 +477,7 @@ function clearFilters(){
   document.getElementById('status-filter').value='';
   document.getElementById('date-from').value='';
   document.getElementById('date-to').value='';
+  document.getElementById('manual-only').checked=false;
   page=1;loadClaims();
 }
 function viewClaim(id){window.location.href='/templates/pdcn-claim-detail.html?id='+id;}
@@ -547,5 +608,6 @@ async function loadChatUnread(){
   }catch(e){}
 }
 </script>
+<script src="/static/js/premium.js"></script>
 </body>
 </html>

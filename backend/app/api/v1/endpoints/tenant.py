@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.auth.dependencies import get_tenant_admin, get_active_tenant_user
 from app.auth.security import hash_password
 from app.database import get_db
-from app.models import User, UserRole, UserStatus, ActivityLog
+from app.models import User, UserRole, UserStatus, ActivityLog, LoginLog
 from app.schemas import (
     UserCreate, UserUpdate, UserOut, UserListResponse,
     UserStatusUpdate, AdminResetPassword, MessageResponse,
@@ -349,3 +349,49 @@ def update_own_profile(
         db.rollback()
         raise HTTPException(status_code=500, detail="Failed to update profile: " + str(e))
     return current_user
+
+
+# ── Organisation activity and login history (tenant admin) ─────
+def _user_names(db, rows):
+    ids = {r.user_id for r in rows if r.user_id}
+    users = {u.id: u for u in db.query(User).filter(User.id.in_(ids)).all()} if ids else {}
+    return users
+
+
+@router.get("/activity-logs")
+def tenant_activity_logs(
+    limit: int = Query(200, ge=1, le=500),
+    current_user: User = Depends(get_tenant_admin),
+    db: Session = Depends(get_db),
+):
+    rows = (db.query(ActivityLog).filter(ActivityLog.tenant_id == current_user.tenant_id)
+            .order_by(ActivityLog.created_at.desc()).limit(limit).all())
+    users = _user_names(db, rows)
+    return {"logs": [{
+        "id": str(r.id), "user_id": str(r.user_id) if r.user_id else None,
+        "user_name": users[r.user_id].full_name if r.user_id in users else None,
+        "user_email": users[r.user_id].email if r.user_id in users else None,
+        "action": r.action, "entity_type": r.resource, "entity_id": r.resource_id,
+        "details": r.details, "ip_address": r.ip_address,
+        "created_at": r.created_at.isoformat() if r.created_at else None,
+    } for r in rows]}
+
+
+@router.get("/login-logs")
+def tenant_login_logs(
+    limit: int = Query(200, ge=1, le=500),
+    current_user: User = Depends(get_tenant_admin),
+    db: Session = Depends(get_db),
+):
+    rows = (db.query(LoginLog).filter(LoginLog.tenant_id == current_user.tenant_id)
+            .order_by(LoginLog.created_at.desc()).limit(limit).all())
+    users = _user_names(db, rows)
+    return {"logs": [{
+        "id": str(r.id), "user_id": str(r.user_id) if r.user_id else None,
+        "user_name": users[r.user_id].full_name if r.user_id in users else None,
+        "user_email": r.email,
+        "action": "LOGIN" if r.success else "LOGIN_FAILED",
+        "details": "Signed in" if r.success else ("Sign-in failed: " + (r.failure_reason or "unknown")),
+        "ip_address": r.ip_address,
+        "created_at": r.created_at.isoformat() if r.created_at else None,
+    } for r in rows]}

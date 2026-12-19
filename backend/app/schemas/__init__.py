@@ -167,6 +167,7 @@ class UserOut(BaseModel):
     role: UserRole
     is_finance_team: bool = False
     is_cfa_team: bool = False
+    must_change_password: bool = False
     status: UserStatus
     auth_provider: AuthProvider
     email_verified: bool

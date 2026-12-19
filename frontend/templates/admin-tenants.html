@@ -60,26 +60,27 @@
 /* ── Warning banner ── */
 .warn-banner{background:#fff7ed;border:1.5px solid rgba(234,88,12,.25);border-radius:10px;padding:12px 16px;font-size:13px;color:var(--orange);display:flex;align-items:flex-start;gap:10px;margin-bottom:16px}
 </style>
+<link rel="stylesheet" href="/static/css/premium.css"/>
+<link rel="icon" type="image/svg+xml" href="/static/img/logo-mark.svg"/>
 </head>
 <body>
 
 <!-- ═══ SIDEBAR ═══════════════════════════════════════════════ -->
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="icon">T</div>
-    <div><div class="name">PDCN <span>CRM</span></div><div class="badge">Platform Admin</div></div>
+    <div class="icon"><img src="/static/img/logo-mark.svg" alt="" width="36" height="36" style="display:block;width:100%;height:100%"/></div>
+    <div><div class="name">PDCN <span>CRM</span></div><div class="badge">by Taxly</div></div>
   </div>
   <div class="sidebar-section">
     <div class="sidebar-section-label">Platform</div>
-    <a class="nav-item" href="/templates/admin-dashboard.html"><span class="nav-icon">◈</span>Dashboard</a>
-    <a class="nav-item active" href="/templates/admin-tenants.html"><span class="nav-icon">◉</span>Tenants</a>
-    <a class="nav-item" href="/templates/admin-users.html"><span class="nav-icon">◎</span>All Users</a>
-    <a class="nav-item" href="/templates/admin-pricing.html"><span class="nav-icon">💰</span>Pricing Plans</a>
-    <a class="nav-item" href="/templates/admin-videos.html"><span class="nav-icon">🎬</span>Knowledge Videos</a>
+    <a class="nav-item" href="/templates/admin-dashboard.html"><span class="nav-icon"></span>Dashboard</a>
+    <a class="nav-item active" href="/templates/admin-tenants.html"><span class="nav-icon"></span>Tenants</a>
+    <a class="nav-item" href="/templates/admin-users.html"><span class="nav-icon"></span>All Users</a>
+    <a class="nav-item" href="/templates/admin-pricing.html"><span class="nav-icon"></span>Pricing Plans</a>
   </div>
   <div class="sidebar-section">
     <div class="sidebar-section-label">System</div>
-    <a class="nav-item" href="/templates/admin-logs.html"><span class="nav-icon">◌</span>Audit Logs</a>
+    <a class="nav-item" href="/templates/admin-logs.html"><span class="nav-icon"></span>Audit Logs</a>
   </div>
   <div class="sidebar-footer">
     <div class="user-card">
@@ -88,7 +89,7 @@
         <div class="user-name" id="sa-name">Super Admin</div>
         <div class="user-role">Platform Owner</div>
       </div>
-      <button class="logout-btn" onclick="logout()">⏻</button>
+      <button class="logout-btn" onclick="logout()"></button>
     </div>
   </div>
 </aside>
@@ -190,12 +191,12 @@
           <span id="dm-admin-email" style="font-size:12px;color:var(--tx-3)"></span>
         </div>
       </div>
-      <button onclick="closeModal('detail-modal')" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--tx-3)">✕</button>
+      <button onclick="closeModal('detail-modal')" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--tx-3)"></button>
     </div>
 
     <!-- Warning if over limit -->
     <div id="dm-warn" class="warn-banner" style="display:none">
-      <span style="font-size:18px;flex-shrink:0">⚠</span>
+      <span style="font-size:18px;flex-shrink:0"></span>
       <span id="dm-warn-text"></span>
     </div>
 
@@ -205,7 +206,7 @@
       <div>
         <!-- Usage bars -->
         <div class="table-card" style="padding:20px;margin-bottom:16px">
-          <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;color:var(--tx-2);margin-bottom:14px">📊 Plan Usage</div>
+          <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;color:var(--tx-2);margin-bottom:14px">Plan Usage</div>
           <div class="usage-wrap" id="dm-usage">
             <div style="color:var(--tx-4);font-size:13px">No plan assigned</div>
           </div>
@@ -217,12 +218,12 @@
 
         <!-- Quick Actions -->
         <div class="table-card" style="padding:20px">
-          <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;color:var(--tx-2);margin-bottom:14px">⚡ Quick Actions</div>
+          <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;color:var(--tx-2);margin-bottom:14px">Quick Actions</div>
           <div style="display:flex;flex-direction:column;gap:8px">
-            <button class="btn btn-success btn-sm" style="justify-content:flex-start;gap:8px" onclick="activateTenant()" id="btn-activate">✓ Activate Tenant</button>
-            <button class="btn btn-warning btn-sm" style="justify-content:flex-start;gap:8px" onclick="openExtendTrial()" id="btn-trial">⏱ Extend Trial</button>
+            <button class="btn btn-success btn-sm" style="justify-content:flex-start;gap:8px" onclick="activateTenant()" id="btn-activate">Activate Tenant</button>
+            <button class="btn btn-warning btn-sm" style="justify-content:flex-start;gap:8px" onclick="openExtendTrial()" id="btn-trial">Extend Trial</button>
             <button class="btn btn-danger btn-sm" style="justify-content:flex-start;gap:8px" onclick="suspendTenant()" id="btn-suspend">⊘ Suspend Tenant</button>
-            <button class="btn btn-primary btn-sm" style="justify-content:flex-start;gap:8px" onclick="openPlanModal()">💰 Change Plan</button>
+            <button class="btn btn-primary btn-sm" style="justify-content:flex-start;gap:8px" onclick="openPlanModal()">Change Plan</button>
           </div>
         </div>
       </div>
@@ -230,7 +231,7 @@
       <!-- RIGHT: Users list -->
       <div class="table-card" style="padding:20px;overflow-y:auto;max-height:420px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
-          <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;color:var(--tx-2)">👥 Users</div>
+          <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;color:var(--tx-2)">Users</div>
           <span id="dm-user-count-badge" style="font-size:12px;font-weight:700;padding:3px 10px;border-radius:12px;background:var(--surface-2);color:var(--tx-3);border:1px solid var(--border)">0 users</span>
         </div>
         <div id="dm-users">
@@ -241,7 +242,7 @@
 
     <!-- Extend trial inline form -->
     <div id="extend-trial-form" style="display:none;margin-top:16px;padding:18px;background:var(--amber-l);border:1px solid var(--amber-t);border-radius:10px">
-      <div style="font-size:13.5px;font-weight:700;color:var(--amber);margin-bottom:10px">⏱ Extend Trial</div>
+      <div style="font-size:13.5px;font-weight:700;color:var(--amber);margin-bottom:10px">Extend Trial</div>
       <div style="display:flex;gap:10px;align-items:flex-end">
         <div>
           <label class="form-label" style="color:var(--amber)">Days to add</label>
@@ -266,7 +267,7 @@
         <h2>Assign Pricing Plan</h2>
         <p style="font-size:13px;color:var(--tx-3);margin:4px 0 0">Select a plan for <strong id="pm-company">—</strong></p>
       </div>
-      <button onclick="closeModal('plan-modal')" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--tx-3)">✕</button>
+      <button onclick="closeModal('plan-modal')" style="background:none;border:none;font-size:22px;cursor:pointer;color:var(--tx-3)"></button>
     </div>
 
     <div style="margin-bottom:16px">
@@ -282,7 +283,7 @@
     </div>
 
     <div id="pm-warn" class="warn-banner" style="display:none;margin-top:14px">
-      <span style="font-size:18px;flex-shrink:0">⚠</span>
+      <span style="font-size:18px;flex-shrink:0"></span>
       <span id="pm-warn-text"></span>
     </div>
 
@@ -420,7 +421,7 @@ function renderTable(data){
       '<td>'+
         '<div style="display:flex;gap:6px;flex-wrap:wrap">'+
           '<button class="btn btn-primary btn-sm" onclick="openDetail(\''+t.id+'\')">Manage</button>'+
-          (t.status!=='active' ? '<button class="btn btn-success btn-sm" onclick="quickActivate(\''+t.id+'\',\''+escHtml(t.company_name)+'\')">✓ Activate</button>' : '')+
+          (t.status!=='active' ? '<button class="btn btn-success btn-sm" onclick="quickActivate(\''+t.id+'\',\''+escHtml(t.company_name)+'\')">Activate</button>' : '')+
           (t.status==='active' ? '<button class="btn btn-warning btn-sm" onclick="quickSuspend(\''+t.id+'\',\''+escHtml(t.company_name)+'\')">⊘ Suspend</button>' : '')+
         '</div>'+
       '</td>'+
@@ -488,7 +489,7 @@ async function openDetail(tenantId){
       var warns = [];
       if(limits.over_limit.users) warns.push('User count exceeds plan limit ('+limits.usage.active_users+' / '+limits.limits.max_users+')');
       if(limits.over_limit.claims) warns.push('Claims this month exceed limit ('+limits.usage.claims_this_month+' / '+limits.limits.max_claims+')');
-      document.getElementById('dm-warn-text').textContent = '⚠ Over limit: ' + warns.join(' · ');
+      document.getElementById('dm-warn-text').textContent = 'Over limit: ' + warns.join(' · ');
       document.getElementById('dm-warn').style.display = 'flex';
     }
   }catch(e){
@@ -638,12 +639,12 @@ function renderPlanList(){
     return '<div class="plan-card'+(isSelected?' selected':'')+(p.is_featured?' featured':'')+'" onclick="selectPlan(\''+p.id+'\',this)">'+
       '<div style="display:flex;justify-content:space-between;align-items:flex-start">'+
       '<div class="plan-name">'+escHtml(p.name)+'</div>'+
-      (isSelected?'<span style="color:var(--primary);font-size:16px">✓</span>':'')+
+      (isSelected?'<span style="color:var(--primary);font-size:16px"></span>':'')+
       '</div>'+
       '<div class="plan-price">'+priceStr+'<span style="font-size:13px;font-weight:500;color:var(--tx-3)">'+perStr+'</span></div>'+
       '<div class="plan-limit">'+
-        (p.max_users?'👥 '+p.max_users+' users':'👥 Unlimited users')+' &nbsp;·&nbsp; '+
-        (p.max_claims_per_month?'📄 '+p.max_claims_per_month+' claims/mo':'📄 Unlimited claims')+
+        (p.max_users?''+p.max_users+' users':'Unlimited users')+' &nbsp;·&nbsp; '+
+        (p.max_claims_per_month?''+p.max_claims_per_month+' claims/mo':'Unlimited claims')+
       '</div>'+
       (p.description ? '<div style="font-size:12px;color:var(--tx-3);margin-top:6px">'+escHtml(p.description)+'</div>' : '')+
     '</div>';
@@ -705,7 +706,7 @@ function roleBadgeSmall(role){
   };
   var labels = {
     tenant_admin:'Admin',cn_team:'CN',finance_team:'Finance',
-    cfa_team:'CFA',finance_cfa_team:'Fin+CFA',dealer:'Dealer'
+    cfa_team:'CFA',finance_cfa_team:'Finance + CFA',dealer:'Distributor'
   };
   var c = map[role]||'#64748b';
   return '<span style="font-size:11px;font-weight:700;color:'+c+';padding:2px 7px;border-radius:8px;background:'+c+'18;flex-shrink:0">'+
@@ -718,5 +719,6 @@ function avatarColor(email){
 }
 function escHtml(s){ return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 </script>
+<script src="/static/js/premium.js"></script>
 </body>
 </html>

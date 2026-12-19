@@ -30,6 +30,7 @@ def seed():
                 role=UserRole.SUPER_ADMIN,
                 status=UserStatus.ACTIVE,
                 email_verified=True,
+                must_change_password=True,   # force change of the seeded password on first login
             )
             db.add(sa)
             db.commit()
@@ -58,6 +59,7 @@ def seed():
                 role=UserRole.TENANT_ADMIN,
                 status=UserStatus.ACTIVE,
                 email_verified=True,
+                must_change_password=True,
             )
             db.add(tenant_admin)
 
@@ -71,6 +73,7 @@ def seed():
                     email=f"{name.split()[0].lower()}@acme.com",
                     hashed_password=hash_password("User@1234"),
                     role=role,
+                    must_change_password=True,
                     status=UserStatus.ACTIVE,
                     email_verified=True,
                 )
@@ -83,7 +86,7 @@ def seed():
 
         print("\n══════════════════════════════════════════")
         print("  Seed complete!")
-        print(f"  Super Admin  → {settings.SUPER_ADMIN_EMAIL} / {settings.SUPER_ADMIN_PASSWORD}")
+        print(f"  Super Admin  → {settings.SUPER_ADMIN_EMAIL} (password from SUPER_ADMIN_PASSWORD in .env; must be changed on first login)")
         print("  Tenant Admin → admin@acme.com / Admin@1234")
         print("══════════════════════════════════════════\n")
 

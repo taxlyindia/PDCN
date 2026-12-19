@@ -21,7 +21,7 @@
 .plan-limit{font-size:12px;color:var(--muted)}<span style="font-weight:600;color:var(--text)">
 .plan-features{list-style:none;display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
 .plan-features li{font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:6px}
-.plan-features li::before{content:'✓';color:#C9973A;font-weight:700;flex-shrink:0}
+.plan-features li::before{content:'';color:#C9973A;font-weight:700;flex-shrink:0}
 .plan-actions{display:flex;gap:8px}
 .btn-edit{flex:1;padding:8px;border-radius:7px;border:1px solid rgba(201,151,58,.3);background:rgba(201,151,58,.08);color:#E8B96A;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s}
 .btn-edit:hover{background:rgba(201,151,58,.2)}
@@ -54,30 +54,32 @@
 .feat-item input:focus{outline:none;border-color:#C9973A}
 .feat-rm{background:none;border:none;color:#ef4444;cursor:pointer;font-size:16px}
 </style>
+<link rel="stylesheet" href="/static/css/premium.css"/>
+<link rel="icon" type="image/svg+xml" href="/static/img/logo-mark.svg"/>
 </head>
 <body>
 <aside class="sidebar">
-  <div class="sidebar-logo"><div class="icon">⚡</div><div><div class="name">CRM<span style="color:#C9973A">Admin</span></div></div></div>
+  <div class="sidebar-logo"><div class="icon"><img src="/static/img/logo-mark.svg" alt="" width="36" height="36" style="display:block;width:100%;height:100%"/></div><div><div class="name">PDCN <span>CRM</span></div><div class="badge">by Taxly</div></div></div>
   <div class="sidebar-section">
     <div class="sidebar-section-label">Platform</div>
-    <a class="nav-item" href="/templates/admin-dashboard.html"><span class="nav-icon">◈</span>Dashboard</a>
-    <a class="nav-item" href="/templates/admin-tenants.html"><span class="nav-icon">◉</span>Tenants</a>
-    <a class="nav-item" href="/templates/admin-users.html"><span class="nav-icon">◎</span>All Users</a>
-    <a class="nav-item active" href="/templates/admin-pricing.html"><span class="nav-icon">💰</span>Pricing Plans</a>
-    <a class="nav-item" href="/templates/admin-logs.html"><span class="nav-icon">◈</span>Audit Logs</a>
+    <a class="nav-item" href="/templates/admin-dashboard.html"><span class="nav-icon"></span>Dashboard</a>
+    <a class="nav-item" href="/templates/admin-tenants.html"><span class="nav-icon"></span>Tenants</a>
+    <a class="nav-item" href="/templates/admin-users.html"><span class="nav-icon"></span>All Users</a>
+    <a class="nav-item active" href="/templates/admin-pricing.html"><span class="nav-icon"></span>Pricing Plans</a>
+    <a class="nav-item" href="/templates/admin-logs.html"><span class="nav-icon"></span>Audit Logs</a>
   </div>
   <div class="sidebar-footer">
     <div class="user-card">
       <div class="user-avatar" id="sa-avatar">SA</div>
       <div class="user-info"><div class="user-name" id="sa-name">Super Admin</div><div class="user-role">Platform Owner</div></div>
-      <button class="logout-btn" id="logout-btn">⏻</button>
+      <button class="logout-btn" id="logout-btn" title="Sign out" aria-label="Sign out"></button>
     </div>
   </div>
 </aside>
 
 <div class="main-content">
   <div class="topbar">
-    <span class="topbar-title">💰 Pricing Plans</span>
+    <span class="topbar-title">Pricing Plans</span>
     <button class="btn btn-gold" onclick="openCreate()" style="font-size:13px;padding:8px 20px">+ New Plan</button>
   </div>
   <div class="page-content">
@@ -240,7 +242,7 @@ function renderPlans(){
   grid.innerHTML = allPlans.map(function(p){
     var monthlyEquiv = p.annual_price ? '₹'+Math.round(p.annual_price/12)+'/mo if annual' : '';
     return '<div class="plan-card '+(p.is_featured?'featured':'')+(p.is_active?'':' inactive')+'">'
-      +(p.is_featured?'<div class="plan-badge">⭐ Most Popular</div>':'')
+      +(p.is_featured?'<div class="plan-badge">Most Popular</div>':'')
       +'<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:12px">'
         +'<div class="plan-name">'+p.name+'</div>'
         +'<span style="font-size:11px;padding:2px 8px;border-radius:4px;background:'+(p.is_active?'rgba(16,185,129,.15)':'rgba(107,114,128,.15)')+';color:'+(p.is_active?'#6ee7b7':'#9ca3af')+'">'+(p.is_active?'Active':'Inactive')+'</span>'
@@ -248,14 +250,14 @@ function renderPlans(){
       +'<div class="plan-price">₹'+(p.monthly_price||'Custom')+(p.monthly_price?'<span>/month ex-GST</span>':'<span>— contact us</span>')+'</div>'
       +(monthlyEquiv?'<div style="font-size:11px;color:#C9973A;margin-top:2px">'+monthlyEquiv+'</div>':'')
       +'<div class="plan-limits">'
-        +'<span class="plan-limit">👥 '+(p.max_users||'Unlimited')+' users</span>'
-        +'<span class="plan-limit">📄 '+(p.max_claims_per_month||'Unlimited')+' CN/mo</span>'
-        +'<span class="plan-limit">💾 '+p.max_storage_gb+'GB</span>'
-        +'<span class="plan-limit">🏷️ '+p.annual_discount_pct+'% annual</span>'
+        +'<span class="plan-limit">'+(p.max_users||'Unlimited')+' users</span>'
+        +'<span class="plan-limit">'+(p.max_claims_per_month||'Unlimited')+' CN/mo</span>'
+        +'<span class="plan-limit">'+p.max_storage_gb+'GB</span>'
+        +'<span class="plan-limit">'+p.annual_discount_pct+'% annual</span>'
       +'</div>'
       +'<ul class="plan-features">'+(p.features||[]).slice(0,5).map(function(f){ return '<li>'+f+'</li>'; }).join('')+'</ul>'
       +'<div class="plan-actions">'
-        +'<button class="btn-edit" onclick="openEdit(\''+p.id+'\')">✏ Edit</button>'
+        +'<button class="btn-edit" onclick="openEdit(\''+p.id+'\')">Edit</button>'
         +'<button class="btn-toggle" style="background:'+(p.is_active?'rgba(239,68,68,.1)':'rgba(16,185,129,.1)')+';color:'+(p.is_active?'#fca5a5':'#6ee7b7')+'" onclick="togglePlan(\''+p.id+'\','+(!p.is_active)+')">'+(p.is_active?'Deactivate':'Activate')+'</button>'
       +'</div>'
     +'</div>';
@@ -273,7 +275,7 @@ async function loadSubs(){
       return '<tr>'
         +'<td style="font-weight:600">'+s.tenant_name+'</td>'
         +'<td><span style="background:rgba(201,151,58,.12);color:#C9973A;padding:3px 8px;border-radius:5px;font-size:12px;font-weight:600">'+s.plan_name+'</span></td>'
-        +'<td style="font-size:12px;color:var(--muted)">'+(s.billing_cycle==='annual'?'📅 Annual':'🔄 Monthly')+'</td>'
+        +'<td style="font-size:12px;color:var(--muted)">'+(s.billing_cycle==='annual'?'Annual':'Monthly')+'</td>'
         +'<td>'
           +'<div style="font-size:12px">'+(s.max_claims?s.claims_used+' / '+s.max_claims:'Unlimited')+'</div>'
           +(s.max_claims?'<div class="usage-bar"><div class="usage-fill '+barCls+'" style="width:'+usePct+'%"></div></div>':'')
@@ -330,7 +332,7 @@ function addFeature(val){
   var ed = document.getElementById('features-editor');
   var row = document.createElement('div');
   row.className = 'feat-item';
-  row.innerHTML = '<input type="text" placeholder="Feature description…" value="'+(val||'')+'"/><button class="feat-rm" onclick="this.parentElement.remove()">✕</button>';
+  row.innerHTML = '<input type="text" placeholder="Feature description…" value="'+(val||'')+'"/><button class="feat-rm" onclick="this.parentElement.remove()"></button>';
   ed.appendChild(row);
 }
 
@@ -428,5 +430,6 @@ async function confirmAssign(){
 function openModal(id){ document.getElementById(id).classList.add('open'); }
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 </script>
+<script src="/static/js/premium.js"></script>
 </body>
 </html>

@@ -31,30 +31,31 @@
 .dl-btn.cyan{background:#06b6d4}.dl-btn.cyan:hover{background:#0891b2}
 .dl-btn.purple{background:#8b5cf6}.dl-btn.purple:hover{background:#7c3aed}
 </style>
+<link rel="stylesheet" href="/static/css/premium.css"/>
+<link rel="icon" type="image/svg+xml" href="/static/img/logo-mark.svg"/>
 </head>
 <body>
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="icon">T</div>
+    <div class="icon"><img src="/static/img/logo-mark.svg" alt="" width="36" height="36" style="display:block;width:100%;height:100%"/></div>
     <div>
       <div class="name">PDCN <span>CRM</span></div>
-      <div class="badge">Workflow</div>
+      <div class="badge">by Taxly</div>
     </div>
   </div>
   <div class="sidebar-section">
     <div class="sidebar-section-label">PDCN Workflow</div>
-    <a class="nav-item" href="/templates/pdcn-dashboard.html"><span class="nav-icon">📊</span>Dashboard</a>
-    <a class="nav-item active" href="/templates/pdcn-sales-template.html"><span class="nav-icon">📥</span>Templates &amp; Reports</a>
-    <a class="nav-item" href="/templates/pdcn-new-claim.html" id="snav-new" style="display:none"><span class="nav-icon">➕</span>New Claim</a>
-    <a class="nav-item" href="/templates/pdcn-sales-register.html" id="snav-sales" style="display:none"><span class="nav-icon">📊</span>Sales Register</a>
-    <a class="nav-item" href="/templates/chat.html"><span class="nav-icon">💬</span>Chat</a>
-    <a class="nav-item" href="/templates/help-videos.html"><span class="nav-icon">🎓</span>Help &amp; Training</a>
+    <a class="nav-item" href="/templates/pdcn-dashboard.html"><span class="nav-icon"></span>Dashboard</a>
+    <a class="nav-item active" href="/templates/pdcn-sales-template.html"><span class="nav-icon"></span>Templates &amp; Reports</a>
+    <a class="nav-item" href="/templates/pdcn-new-claim.html" id="snav-new" style="display:none"><span class="nav-icon"></span>New Claim</a>
+    <a class="nav-item" href="/templates/pdcn-sales-register.html" id="snav-sales" style="display:none"><span class="nav-icon"></span>Sales Register</a>
+    <a class="nav-item" href="/templates/chat.html"><span class="nav-icon"></span>Chat</a>
   </div>
   <div class="sidebar-footer">
     <div class="user-card">
       <div class="user-avatar" id="t-avatar">U</div>
       <div class="user-info"><div class="user-name" id="t-name">User</div><div class="user-role" id="t-role">—</div></div>
-      <button class="logout-btn" id="logout-btn">⏻</button>
+      <button class="logout-btn" id="logout-btn" title="Sign out" aria-label="Sign out"></button>
     </div>
   </div>
 </aside>
@@ -65,13 +66,13 @@
 
     <!-- Download Template -->
     <div class="card" id="template-section">
-      <div class="card-title">📥 Download Sales Register Template</div>
+      <div class="card-title">Download Sales Register Template</div>
       <p style="font-size:13px;color:var(--ink2);margin:0 0 20px">
         Download the official Excel template to prepare your monthly sales register.
         Fill in the required columns and upload on the Sales Register page.
       </p>
       <button class="download-btn" onclick="downloadTemplate()">
-        <span class="icon">📊</span>
+        <span class="icon"></span>
         <div>
           <div>Download Sales Register Template</div>
           <div style="font-size:12px;font-weight:400;opacity:.8;margin-top:2px">Excel (.xlsx) — Pre-formatted with all required columns</div>
@@ -81,7 +82,7 @@
 
     <!-- Column Reference -->
     <div class="card" id="colref-section">
-      <div class="card-title">📋 Required Columns Reference</div>
+      <div class="card-title">Required Columns Reference</div>
       <p style="font-size:13px;color:var(--ink2);margin:0 0 14px">All columns that must be present in the Sales Register file for successful upload.</p>
       <div style="border-radius:8px;overflow:hidden">
         <div class="field-row" style="background:var(--blue-pale)">
@@ -89,15 +90,15 @@
           <div class="field-desc" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)">Description / Example</div>
           <div class="field-req" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)">Required</div>
         </div>
-        <div class="field-row"><div class="field-name">Invoice No</div><div class="field-desc">Unique invoice number — e.g. INV-2024-001</div><div class="field-req req-yes">✓ Yes</div></div>
-        <div class="field-row"><div class="field-name">Invoice Date</div><div class="field-desc">Date of invoice — YYYY-MM-DD or DD/MM/YYYY</div><div class="field-req req-yes">✓ Yes</div></div>
-        <div class="field-row"><div class="field-name">Dealer Name</div><div class="field-desc">Full name of the dealer — e.g. Ravi Traders</div><div class="field-req req-yes">✓ Yes</div></div>
+        <div class="field-row"><div class="field-name">Invoice No</div><div class="field-desc">Unique invoice number — e.g. INV-2024-001</div><div class="field-req req-yes">Yes</div></div>
+        <div class="field-row"><div class="field-name">Invoice Date</div><div class="field-desc">Date of invoice — YYYY-MM-DD or DD/MM/YYYY</div><div class="field-req req-yes">Yes</div></div>
+        <div class="field-row"><div class="field-name">Dealer Name</div><div class="field-desc">Full name of the dealer — e.g. Ravi Traders</div><div class="field-req req-yes">Yes</div></div>
         <div class="field-row"><div class="field-name">Dealer Code</div><div class="field-desc">Internal dealer code — e.g. DLR-001</div><div class="field-req req-no">Optional</div></div>
-        <div class="field-row"><div class="field-name">Product Name</div><div class="field-desc">Full product name — e.g. Paracetamol 500mg</div><div class="field-req req-yes">✓ Yes</div></div>
-        <div class="field-row"><div class="field-name">Product Code</div><div class="field-desc">Product SKU / code — e.g. PARA-500</div><div class="field-req req-yes">✓ Yes</div></div>
+        <div class="field-row"><div class="field-name">Product Name</div><div class="field-desc">Full product name — e.g. Paracetamol 500mg</div><div class="field-req req-yes">Yes</div></div>
+        <div class="field-row"><div class="field-name">Product Code</div><div class="field-desc">Product SKU / code — e.g. PARA-500</div><div class="field-req req-yes">Yes</div></div>
         <div class="field-row"><div class="field-name">Batch No</div><div class="field-desc">Manufacturing batch number — e.g. BT2024001</div><div class="field-req req-no">Optional</div></div>
-        <div class="field-row"><div class="field-name">Quantity</div><div class="field-desc">Number of units sold — e.g. 100</div><div class="field-req req-yes">✓ Yes</div></div>
-        <div class="field-row"><div class="field-name">Rate</div><div class="field-desc">Per-unit invoice rate — e.g. 45.50</div><div class="field-req req-yes">✓ Yes</div></div>
+        <div class="field-row"><div class="field-name">Quantity</div><div class="field-desc">Number of units sold — e.g. 100</div><div class="field-req req-yes">Yes</div></div>
+        <div class="field-row"><div class="field-name">Rate</div><div class="field-desc">Per-unit invoice rate — e.g. 45.50</div><div class="field-req req-yes">Yes</div></div>
         <div class="field-row"><div class="field-name">Tax</div><div class="field-desc">Tax percentage — e.g. 12 (for 12%)</div><div class="field-req req-no">Optional</div></div>
         <div class="field-row"><div class="field-name">Net Amount</div><div class="field-desc">Total invoice amount — e.g. 5096.00</div><div class="field-req req-no">Optional</div></div>
       </div>
@@ -105,7 +106,7 @@
 
     <!-- Excel Reports -->
     <div class="card">
-      <div class="card-title">📊 Download Reports</div>
+      <div class="card-title">Download Reports</div>
       <p id="report-section-desc" style="font-size:13px;color:var(--ink2);margin:0 0 16px">Download Excel reports for your role. Exports reflect your role-based data access.</p>
       <div class="report-grid" id="reports-grid">
         <!-- rendered by JS based on role -->
@@ -164,25 +165,30 @@ function renderReports(role){
 
   // Everyone gets Claims report
   reports.push({
-    icon:'📄',title:'PDCN Claims Report',
+    icon:'',title:'PDCN Claims Report',
     desc:'All claims with status, amounts, remarks',
     url:'/api/v1/reports/claims/excel',color:''
   });
   reports.push({
-    icon:'📦',title:'Line Items Report',
+    icon:'',title:'Line Items Report',
     desc:'All invoice line items with rates & amounts',
     url:'/api/v1/reports/line-items/excel',color:'green'
   });
 
+  if(role!=='dealer'){
+    reports.push({icon:'',title:'Claim Ageing',desc:'Open claims and days waiting at each stage',url:'/api/v1/reports/ageing/excel',color:'purple'});
+  }
+  reports.push({icon:'',title:'Distributor Summary',desc:'Claims and value per distributor',url:'/api/v1/reports/distributor-summary/excel',color:'cyan'});
+
   // Finance / CN / Admin get sales register & qty utilization
   if(['finance_team','finance_cfa_team','cn_team','tenant_admin','super_admin'].includes(role)){
     reports.push({
-      icon:'📊',title:'Sales Register Export',
+      icon:'',title:'Sales Register Export',
       desc:'Full uploaded sales register data',
       url:'/api/v1/reports/sales-register/excel',color:'cyan'
     });
     reports.push({
-      icon:'🔢',title:'Qty Utilization Report',
+      icon:'',title:'Qty Utilization Report',
       desc:'Invoice-wise claimed vs balance qty',
       url:'/api/v1/reports/qty-utilization/excel',color:'purple'
     });
@@ -194,7 +200,7 @@ function renderReports(role){
         '<div style="font-size:28px">'+r.icon+'</div>'+
         '<div class="report-info"><div class="title">'+r.title+'</div><div class="desc">'+r.desc+'</div></div>'+
       '</div>'+
-      '<button class="dl-btn '+r.color+'" onclick="downloadReport(\''+r.url+'\')">⬇ Export</button>'+
+      '<button class="dl-btn '+r.color+'" onclick="downloadReport(\''+r.url+'\')">Export</button>'+
     '</div>';
   }).join('');
 }
@@ -219,5 +225,6 @@ async function downloadTemplate(){
   downloadReport('/api/v1/reports/template/excel');
 }
 </script>
+<script src="/static/js/premium.js"></script>
 </body>
 </html>

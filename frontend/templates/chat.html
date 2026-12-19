@@ -71,37 +71,38 @@
   .contacts-panel.mobile-open{display:flex;position:fixed;inset:0;z-index:100}
 }
 </style>
+<link rel="stylesheet" href="/static/css/premium.css"/>
+<link rel="icon" type="image/svg+xml" href="/static/img/logo-mark.svg"/>
 </head>
 <body>
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="icon">T</div>
+    <div class="icon"><img src="/static/img/logo-mark.svg" alt="" width="36" height="36" style="display:block;width:100%;height:100%"/></div>
     <div>
       <div class="name">PDCN <span>CRM</span></div>
-      <div class="badge">Workflow</div>
+      <div class="badge">by Taxly</div>
     </div>
   </div>
   <div class="sidebar-section">
     <div class="sidebar-section-label">PDCN Workflow</div>
-    <a class="nav-item" href="/templates/pdcn-dashboard.html"><span class="nav-icon">📊</span>Dashboard</a>
-    <a class="nav-item active" href="/templates/chat.html"><span class="nav-icon">💬</span>Internal Chat <span id="sidebar-unread" style="display:none;background:#ef4444;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:6px">0</span></a>
-    <a class="nav-item" href="/templates/pdcn-sales-template.html"><span class="nav-icon">📥</span>Reports</a>
-    <a class="nav-item" href="/templates/pdcn-new-claim.html" id="snav-new" style="display:none"><span class="nav-icon">➕</span>New Claim</a>
-    <a class="nav-item" href="/templates/pdcn-sales-register.html" id="snav-sales" style="display:none"><span class="nav-icon">📊</span>Sales Register</a>
-    <a class="nav-item" href="/templates/help-videos.html"><span class="nav-icon">🎓</span>Help &amp; Training</a>
+    <a class="nav-item" href="/templates/pdcn-dashboard.html"><span class="nav-icon"></span>Dashboard</a>
+    <a class="nav-item active" href="/templates/chat.html"><span class="nav-icon"></span>Internal Chat <span id="sidebar-unread" style="display:none;background:#ef4444;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:6px">0</span></a>
+    <a class="nav-item" href="/templates/pdcn-sales-template.html"><span class="nav-icon"></span>Reports</a>
+    <a class="nav-item" href="/templates/pdcn-new-claim.html" id="snav-new" style="display:none"><span class="nav-icon"></span>New Claim</a>
+    <a class="nav-item" href="/templates/pdcn-sales-register.html" id="snav-sales" style="display:none"><span class="nav-icon"></span>Sales Register</a>
   </div>
   <div class="sidebar-footer">
     <div class="user-card">
       <div class="user-avatar" id="t-avatar">U</div>
       <div class="user-info"><div class="user-name" id="t-name">User</div><div class="user-role" id="t-role">—</div></div>
-      <button class="logout-btn" id="logout-btn">⏻</button>
+      <button class="logout-btn" id="logout-btn" title="Sign out" aria-label="Sign out"></button>
     </div>
   </div>
 </aside>
 
 <div class="main-content" style="padding:0;overflow:hidden">
   <div class="topbar" style="padding:0 16px">
-    <span class="topbar-title">💬 Internal Chat</span>
+    <span class="topbar-title">Internal Chat</span>
   </div>
   <div class="chat-shell">
     <!-- Contacts -->
@@ -109,7 +110,7 @@
       <div class="contacts-header">
         <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:15px;margin-bottom:10px">Messages</div>
         <div class="contacts-search">
-          <span style="color:var(--tx-3)">🔍</span>
+          <span style="color:var(--tx-3)"></span>
           <input id="contact-search" placeholder="Search team members…" oninput="debounceSearch()"/>
         </div>
       </div>
@@ -121,7 +122,7 @@
     <!-- Chat Window -->
     <div class="chat-window" id="chat-window">
       <div class="empty-chat" id="empty-state">
-        <div class="icon">💬</div>
+        <div class="icon"></div>
         <div style="font-size:16px;font-weight:600;color:var(--muted)">Select a conversation</div>
         <div style="font-size:13px;color:var(--muted)">Choose a team member from the left to start chatting</div>
       </div>
@@ -136,7 +137,7 @@
         <div class="messages-area" id="messages-area"></div>
         <div class="chat-input-bar">
           <textarea class="chat-input" id="chat-input" placeholder="Type a message… (Enter to send, Shift+Enter for newline)" rows="1"></textarea>
-          <button class="send-btn" id="send-btn" onclick="sendMsg()">➤</button>
+          <button class="send-btn" id="send-btn" onclick="sendMsg()">Send</button>
         </div>
       </div>
     </div>
@@ -212,7 +213,7 @@ function roleColor(role){
   var map={dealer:'#ec4899',cn_team:'#06b6d4',finance_team:'#10b981',cfa_team:'#8b5cf6',finance_cfa_team:'#c4b5fd',tenant_admin:'#f59e0b'};
   return map[role]||'#6366f1';
 }
-function roleLabel(role){ return (role||'').replace(/_/g,' ').replace(/\b\w/g,function(c){return c.toUpperCase();}); }
+function roleLabel(role){ var m={dealer:'Distributor',cn_team:'CN team',finance_team:'Finance',cfa_team:'CFA',finance_cfa_team:'Finance + CFA',tenant_admin:'Organisation admin',super_admin:'Platform admin'}; return m[role]||(role||'').replace(/_/g,' '); }
 function initials(name){ return (name||'?').split(' ').map(function(w){return w[0];}).join('').slice(0,2).toUpperCase(); }
 function fmtTime(iso){ if(!iso)return''; var d=new Date(iso); return d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}); }
 function fmtDate(iso){ if(!iso)return''; var d=new Date(iso); return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'}); }
@@ -322,13 +323,13 @@ function renderMessages(messages){
       '<div>'+
         (!mine?'<div style="font-size:11px;color:var(--ink2);margin-bottom:3px">'+m.sender_name+' · '+roleLabel(m.sender_role)+'</div>':'')+
         '<div class="msg-bubble">'+escHtml(m.message)+'</div>'+
-        (m.claim_ref?'<div class="msg-claim-ref" onclick="window.open(\'/templates/pdcn-claim-detail.html?id='+m.claim_ref+'\')">📋 View Claim</div>':'')+
+        (m.claim_ref?'<div class="msg-claim-ref" onclick="window.open(\'/templates/pdcn-claim-detail.html?id='+m.claim_ref+'\')">View Claim</div>':'')+
         '<div class="msg-time">'+fmtTime(m.created_at)+'</div>'+
       '</div>'+
     '</div>';
   });
 
-  if(!messages.length) html='<div style="text-align:center;padding:40px;color:var(--ink2);font-size:13px">No messages yet. Say hello! 👋</div>';
+  if(!messages.length) html='<div style="text-align:center;padding:40px;color:var(--ink2);font-size:13px">No messages yet. Say hello! </div>';
   area.innerHTML = html;
   if(wasAtBottom || lastMsgCount <= 20) area.scrollTop = area.scrollHeight;
 }
@@ -399,5 +400,6 @@ function showToast(msg,type){
   document.body.appendChild(t);setTimeout(function(){t.remove();},4000);
 }
 </script>
+<script src="/static/js/premium.js"></script>
 </body>
 </html>

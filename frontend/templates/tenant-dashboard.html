@@ -48,31 +48,34 @@
 .rb-dealer{background:rgba(236,72,153,.15);color:#f9a8d4}
 .rb-admin{background:rgba(200,146,42,.15);color:var(--gold-light)}
 </style>
+<link rel="stylesheet" href="/static/css/premium.css"/>
+<link rel="icon" type="image/svg+xml" href="/static/img/logo-mark.svg"/>
 </head>
 <body>
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="icon">T</div>
+    <div class="icon"><img src="/static/img/logo-mark.svg" alt="" width="36" height="36" style="display:block;width:100%;height:100%"/></div>
     <div>
       <div class="name">PDCN <span>CRM</span></div>
-      <div class="badge">PDCN CRM</div>
+      <div class="badge">by Taxly</div>
     </div>
   </div>
   <div class="sidebar-section">
     <div class="sidebar-section-label">Administration</div>
-    <a class="nav-item active" href="/templates/tenant-dashboard.html"><span class="nav-icon">◈</span>Dashboard</a>
-    <a class="nav-item" href="/templates/tenant-users.html"><span class="nav-icon">◎</span>User Management</a>
-    <a class="nav-item" href="/templates/tenant-profile.html"><span class="nav-icon">◉</span>My Profile</a>
+    <a class="nav-item active" href="/templates/tenant-dashboard.html"><span class="nav-icon"></span>Dashboard</a>
+    <a class="nav-item" href="/templates/tenant-users.html"><span class="nav-icon"></span>User Management</a>
+    <a class="nav-item" href="/templates/tenant-logs.html"><span class="nav-icon"></span>Activity Logs</a>
+    <a class="nav-item" href="/templates/tenant-profile.html"><span class="nav-icon"></span>My Profile</a>
   </div>
   <div class="sidebar-section">
     <div class="sidebar-section-label">PDCN Platform</div>
-    <a class="nav-item" href="/templates/pdcn-dashboard.html"><span class="nav-icon">📋</span>PDCN Dashboard</a>
+    <a class="nav-item" href="/templates/pdcn-dashboard.html"><span class="nav-icon"></span>PDCN Dashboard</a>
   </div>
   <div class="sidebar-footer">
     <div class="user-card">
       <div class="user-avatar" id="t-avatar">TA</div>
       <div class="user-info"><div class="user-name" id="t-name">Admin</div><div class="user-role" id="t-role">Tenant Admin</div></div>
-      <button class="logout-btn" onclick="logout()">⏻</button>
+      <button class="logout-btn" onclick="logout()"></button>
     </div>
   </div>
 </aside>
@@ -112,10 +115,10 @@
 
     <!-- KPI Stats -->
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px">
-      <div class="stat-card-gold" style="background:linear-gradient(135deg,#3730a3,#4f46e5)"><div class="stat-icon-wrap" style="position:absolute;top:14px;right:14px;font-size:24px;opacity:.18">👥</div><div class="stat-num" id="s-total">—</div><div class="stat-lbl">Total Users</div></div>
-      <div class="stat-card-gold" style="background:linear-gradient(135deg,#065f46,#059669)"><div class="stat-icon-wrap" style="position:absolute;top:14px;right:14px;font-size:24px;opacity:.18">✅</div><div class="stat-num" id="s-active">—</div><div class="stat-lbl">Active Users</div></div>
-      <div class="stat-card-gold" style="background:linear-gradient(135deg,#991b1b,#dc2626)"><div class="stat-icon-wrap" style="position:absolute;top:14px;right:14px;font-size:24px;opacity:.18">🚫</div><div class="stat-num" id="s-disabled">—</div><div class="stat-lbl">Disabled</div></div>
-      <div class="stat-card-gold" style="background:linear-gradient(135deg,#4c1d95,#7c3aed)"><div class="stat-icon-wrap" style="position:absolute;top:14px;right:14px;font-size:24px;opacity:.18">📝</div><div class="stat-num" id="s-activity">—</div><div class="stat-lbl">Actions (7 days)</div></div>
+      <div class="stat-card-gold" style="background:linear-gradient(135deg,#3730a3,#4f46e5)"><div class="stat-icon-wrap" style="position:absolute;top:14px;right:14px;font-size:24px;opacity:.18"></div><div class="stat-num" id="s-total">—</div><div class="stat-lbl">Total Users</div></div>
+      <div class="stat-card-gold" style="background:linear-gradient(135deg,#065f46,#059669)"><div class="stat-icon-wrap" style="position:absolute;top:14px;right:14px;font-size:24px;opacity:.18"></div><div class="stat-num" id="s-active">—</div><div class="stat-lbl">Active Users</div></div>
+      <div class="stat-card-gold" style="background:linear-gradient(135deg,#991b1b,#dc2626)"><div class="stat-icon-wrap" style="position:absolute;top:14px;right:14px;font-size:24px;opacity:.18"></div><div class="stat-num" id="s-disabled">—</div><div class="stat-lbl">Disabled</div></div>
+      <div class="stat-card-gold" style="background:linear-gradient(135deg,#4c1d95,#7c3aed)"><div class="stat-icon-wrap" style="position:absolute;top:14px;right:14px;font-size:24px;opacity:.18"></div><div class="stat-num" id="s-activity">—</div><div class="stat-lbl">Actions (7 days)</div></div>
     </div>
 
     <!-- Two column -->
@@ -124,22 +127,22 @@
       <div class="table-card" style="padding:24px">
         <h3 style="font-family:'Outfit',serif;font-size:1.1rem;font-weight:600;margin-bottom:18px;color:var(--text)">Quick Actions</h3>
         <a class="quick-link" href="/templates/tenant-users.html">
-          <div class="quick-link-icon">➕</div>
+          <div class="quick-link-icon"></div>
           <div><div class="quick-link-title">Add New User</div><div class="quick-link-sub">Invite a team member to your organisation</div></div>
           <div class="quick-link-arrow">›</div>
         </a>
         <a class="quick-link" href="/templates/tenant-users.html">
-          <div class="quick-link-icon">👥</div>
-          <div><div class="quick-link-title">Manage Users &amp; Roles</div><div class="quick-link-sub">Assign CN, Finance, CFA, Dealer roles</div></div>
+          <div class="quick-link-icon"></div>
+          <div><div class="quick-link-title">Manage Users &amp; Roles</div><div class="quick-link-sub">Assign CN, Finance, CFA and Distributor roles</div></div>
           <div class="quick-link-arrow">›</div>
         </a>
         <a class="quick-link" href="/templates/pdcn-dashboard.html">
-          <div class="quick-link-icon">📋</div>
+          <div class="quick-link-icon"></div>
           <div><div class="quick-link-title">View PDCN Claims</div><div class="quick-link-sub">Monitor all active claim workflows</div></div>
           <div class="quick-link-arrow">›</div>
         </a>
         <a class="quick-link" href="/templates/tenant-profile.html">
-          <div class="quick-link-icon">🔑</div>
+          <div class="quick-link-icon"></div>
           <div><div class="quick-link-title">Change Password</div><div class="quick-link-sub">Update your account credentials</div></div>
           <div class="quick-link-arrow">›</div>
         </a>
@@ -220,10 +223,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   try {
     const users = await api.get('/tenant/users?per_page=8');
     const tbody = document.getElementById('role-tbody');
-    const ROLE_LABELS = {cn_team:'CN Team',finance_team:'Finance',cfa_team:'CFA Team',finance_cfa_team:'Finance+CFA',dealer:'Dealer',tenant_admin:'Admin'};
+    const ROLE_LABELS = {cn_team:'CN Team',finance_team:'Finance',cfa_team:'CFA Team',finance_cfa_team:'Finance + CFA',dealer:'Distributor',tenant_admin:'Organisation admin'};
     const ROLE_CLASS = {cn_team:'rb-cn',finance_team:'rb-fin',cfa_team:'rb-cfa',finance_cfa_team:'rb-cfa',dealer:'rb-dealer',tenant_admin:'rb-admin'};
     if (!users.users.length) {
-      tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;padding:20px;color:var(--muted)">No users yet. <a href="/templates/tenant-users.html" style="color:var(--gold)">Add your first team member →</a></td></tr>';
+      tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;padding:20px;color:var(--muted)">No users yet. <a href="/templates/tenant-users.html" style="color:var(--gold)">Add your first team member</a></td></tr>';
     } else {
       tbody.innerHTML = users.users.map(u =>
         `<tr><td><div style="font-weight:600;font-size:13px">${u.full_name}</div><div style="font-size:11px;color:var(--muted)">${u.email}</div></td>
@@ -240,5 +243,6 @@ function logout() {
   Auth.clear(); window.location.href = '/templates/login.html';
 }
 </script>
+<script src="/static/js/premium.js"></script>
 </body>
 </html>

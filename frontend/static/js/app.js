@@ -114,7 +114,7 @@ function showToast(message, type) {
 
   const colors = { success:"#059669", error:"#DC2626", warning:"#D97706", info:"#4338ca" };
   const bgcols = { success:"#ECFDF5", error:"#FEF2F2", warning:"#FFFBEB", info:"#EEF2FF" };
-  const icons  = { success:"✓",       error:"✕",       warning:"⚠",       info:"ℹ" };
+  const icons  = { success:"",       error:"",       warning:"",       info:"ℹ" };
   const c  = colors[type] || colors.success;
   const bg = bgcols[type] || bgcols.success;
 
@@ -177,13 +177,13 @@ function statusBadge(status) {
 
 function roleBadge(role) {
   const map = {
-    super_admin:      ["Super Admin",  "#D97706"],
-    tenant_admin:     ["Tenant Admin", "#4338ca"],
-    cn_team:          ["CN Team",      "#0891B2"],
+    super_admin:      ["Platform admin", "#D97706"],
+    tenant_admin:     ["Organisation admin", "#4338ca"],
+    cn_team:          ["CN team",      "#0891B2"],
     finance_team:     ["Finance",      "#059669"],
-    cfa_team:         ["CFA Team",     "#7C3AED"],
-    finance_cfa_team: ["Finance+CFA",  "#7C3AED"],
-    dealer:           ["Dealer",       "#DB2777"],
+    cfa_team:         ["CFA team",     "#7C3AED"],
+    finance_cfa_team: ["Finance + CFA", "#7C3AED"],
+    dealer:           ["Distributor", "#DB2777"],
   };
   const [label, color] = map[role] || ["Unknown", "#6b7280"];
   return '<span style="color:' + color + ';font-weight:700;font-size:12px;">' + label + '</span>';
@@ -197,4 +197,18 @@ function roleBadge(role) {
     "@keyframes spin{to{transform:rotate(360deg)}}" +
     ".spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;}";
   document.head.appendChild(s);
+})();
+
+
+// ── Force password change on first login (default/seeded passwords) ──
+(function(){
+  try{
+    var u=JSON.parse(localStorage.getItem("user")||"null");
+    var path=window.location.pathname;
+    if(u && u.must_change_password && localStorage.getItem("access_token")
+       && path.indexOf("tenant-profile.html")===-1 && path.indexOf("login.html")===-1
+       && path.indexOf("index.html")===-1 && path!=="/"){
+      window.location.href="/templates/tenant-profile.html?force=1";
+    }
+  }catch(e){}
 })();

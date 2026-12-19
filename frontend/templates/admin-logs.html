@@ -13,19 +13,21 @@
   .log-tab { padding:8px 20px;border-radius:8px;border:none;background:transparent;color:var(--ink2);font-size:14px;font-weight:500;cursor:pointer;font-family:'Nunito',sans-serif;transition:all 0.2s; }
   .log-tab.active { background:var(--accent);color:#fff; }
 </style>
+<link rel="stylesheet" href="/static/css/premium.css"/>
+<link rel="icon" type="image/svg+xml" href="/static/img/logo-mark.svg"/>
 </head>
 <body>
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="icon">T</div>
+    <div class="icon"><img src="/static/img/logo-mark.svg" alt="" width="36" height="36" style="display:block;width:100%;height:100%"/></div>
     <div>
-      <div class="name">PDCN <span>CRM</span></div><div class="badge">Platform Admin</div></div>
+      <div class="name">PDCN <span>CRM</span></div><div class="badge">by Taxly</div></div>
   </div>
   <div class="sidebar-section">
     <div class="sidebar-section-label">Platform</div>
-    <a class="nav-item" href="/templates/admin-dashboard.html"><span class="nav-icon">📊</span>Dashboard</a>
-    <a class="nav-item" href="/templates/admin-tenants.html"><span class="nav-icon">🏢</span>Tenants</a>
-    <a class="nav-item" href="/templates/admin-users.html"><span class="nav-icon">👥</span>All Users</a>
+    <a class="nav-item" href="/templates/admin-dashboard.html"><span class="nav-icon"></span>Dashboard</a>
+    <a class="nav-item" href="/templates/admin-tenants.html"><span class="nav-icon"></span>Tenants</a>
+    <a class="nav-item" href="/templates/admin-users.html"><span class="nav-icon"></span>All Users</a>
   </div>
   <div class="sidebar-section">
     <div class="sidebar-section-label">System</div>
@@ -35,7 +37,7 @@
     <div class="user-card">
       <div class="user-avatar" id="sa-avatar">SA</div>
       <div class="user-info"><div class="user-name" id="sa-name">Super Admin</div><div class="user-role">Platform Owner</div></div>
-      <button class="logout-btn" onclick="logout()">⏻</button>
+      <button class="logout-btn" onclick="logout()"></button>
     </div>
   </div>
 </aside>
@@ -64,7 +66,7 @@
         <span id="page-info">—</span>
         <div class="pagination-btns">
           <button class="page-btn" id="prev-btn" onclick="prevPage()">← Prev</button>
-          <button class="page-btn" id="next-btn" onclick="nextPage()">Next →</button>
+          <button class="page-btn" id="next-btn" onclick="nextPage()">Next</button>
         </div>
       </div>
     </div>
@@ -111,8 +113,8 @@ function renderLogs(logs) {
         <td style="color:var(--tx-3)">${(page-1)*perPage+i+1}</td>
         <td style="font-size:13px">${l.email}</td>
         <td>${l.success
-          ? '<span style="color:var(--success);font-weight:600">✓ Success</span>'
-          : '<span style="color:var(--error);font-weight:600">✕ Failed</span>'}</td>
+          ? '<span style="color:var(--success);font-weight:600">Success</span>'
+          : '<span style="color:var(--error);font-weight:600">Failed</span>'}</td>
         <td style="font-size:12px;color:var(--ink2);font-family:monospace">${l.ip_address || '—'}</td>
         <td style="font-size:12px;color:var(--muted)">${l.failure_reason || '—'}</td>
         <td style="font-size:12px;color:var(--muted)">${formatDateTime(l.created_at)}</td>
@@ -144,5 +146,6 @@ function prevPage() { if (page > 1) { page--; loadLogs(); } }
 function nextPage() { page++; loadLogs(); }
 function logout() { const r=Auth.getRefresh();if(r)api.post('/auth/logout',{refresh_token:r}).catch(()=>{});Auth.clear();window.location.href='login.html'; }
 </script>
+<script src="/static/js/premium.js"></script>
 </body>
 </html>

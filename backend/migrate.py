@@ -8,7 +8,7 @@ from app.config import settings
 import psycopg2
 
 def get_dsn():
-    return settings.DATABASE_URL.replace("postgresql+psycopg2", "postgresql")
+    return settings.SQLALCHEMY_URL.replace("postgresql+psycopg2", "postgresql")
 
 def run():
     dsn = get_dsn()
@@ -196,7 +196,7 @@ def run_pdcn():
     """Add PDCN tables — called from run() automatically."""
     import psycopg2
     from app.config import settings
-    dsn = settings.DATABASE_URL.replace("postgresql+psycopg2", "postgresql")
+    dsn = settings.SQLALCHEMY_URL.replace("postgresql+psycopg2", "postgresql")
     conn = psycopg2.connect(dsn)
     conn.autocommit = True
     cur = conn.cursor()
@@ -366,7 +366,7 @@ def run_chat():
     """Create chat tables."""
     import psycopg2
     from app.config import settings
-    dsn = settings.DATABASE_URL.replace("postgresql+psycopg2", "postgresql")
+    dsn = settings.SQLALCHEMY_URL.replace("postgresql+psycopg2", "postgresql")
     conn = psycopg2.connect(dsn)
     conn.autocommit = True
     cur = conn.cursor()
@@ -409,11 +409,11 @@ def run_pricing():
     """Create pricing plan tables and seed defaults."""
     import psycopg2, json
     from app.config import settings
-    dsn = settings.DATABASE_URL.replace("postgresql+psycopg2", "postgresql")
+    dsn = settings.SQLALCHEMY_URL.replace("postgresql+psycopg2", "postgresql")
     conn = psycopg2.connect(dsn)
     conn.autocommit = True
     cur = conn.cursor()
-    print("  [migrate] Creating pricing & video tables...")
+    print("  [migrate] Creating pricing tables...")
 
     cur.execute("""
         CREATE TABLE IF NOT EXISTS pricing_plans (
@@ -450,23 +450,6 @@ def run_pricing():
             is_active BOOLEAN DEFAULT true,
             created_at TIMESTAMP DEFAULT NOW(),
             updated_at TIMESTAMP DEFAULT NOW()
-        );
-    """)
-
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS pdcn_videos (
-            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-            claim_id UUID NOT NULL REFERENCES pdcn_claims(id) ON DELETE CASCADE,
-            tenant_id UUID NOT NULL REFERENCES tenants(id),
-            filename VARCHAR(255) NOT NULL,
-            original_name VARCHAR(255) NOT NULL,
-            file_size INTEGER,
-            duration_secs INTEGER,
-            mime_type VARCHAR(100),
-            thumbnail VARCHAR(255),
-            description TEXT,
-            uploaded_by UUID NOT NULL REFERENCES users(id),
-            created_at TIMESTAMP DEFAULT NOW()
         );
     """)
 
@@ -513,7 +496,7 @@ def run_pricing():
                     "Everything in Starter",
                     "Up to 20 team users",
                     "Unlimited CN / month",
-                    "Video attachments on claims",
+                    "Document attachments on claims",
                     "Priority support",
                     "Advanced reports",
                     "Qty utilization ledger",
@@ -560,86 +543,17 @@ def run_pricing():
     else:
         print("  [migrate] Pricing plans already exist.")
 
-    # uploads/videos dir
-    import os
-    os.makedirs("uploads/videos", exist_ok=True)
+    # Older databases: reword the retired video feature in stored plan features
+    cur.execute("UPDATE pricing_plans SET features = REPLACE(features, 'Video attachments on claims', 'Document attachments on claims') WHERE features LIKE '%Video attachments%';")
 
     cur.close()
     conn.close()
-    print("  [migrate] Pricing & video tables done.")
-
-
-
-def run_platform_videos():
-    import psycopg2
-    from app.config import settings
-    dsn = settings.DATABASE_URL.replace("postgresql+psycopg2","postgresql")
-    conn = psycopg2.connect(dsn); conn.autocommit=True; cur=conn.cursor()
-    print("  [migrate] Creating platform_videos table...")
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS platform_videos (
-            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-            title VARCHAR(255) NOT NULL,
-            description TEXT,
-            category VARCHAR(100) NOT NULL DEFAULT 'general',
-            filename VARCHAR(255) NOT NULL,
-            original_name VARCHAR(255) NOT NULL,
-            file_size INTEGER,
-            mime_type VARCHAR(100),
-            thumbnail_url VARCHAR(255),
-            duration_secs INTEGER,
-            is_published BOOLEAN DEFAULT false,
-            view_count INTEGER DEFAULT 0,
-            target_roles VARCHAR(255) DEFAULT 'all',
-            sort_order INTEGER DEFAULT 0,
-            uploaded_by UUID REFERENCES users(id),
-            created_at TIMESTAMP DEFAULT NOW(),
-            updated_at TIMESTAMP DEFAULT NOW()
-        );
-    """)
-    import os; os.makedirs("uploads/platform", exist_ok=True)
-    cur.close(); conn.close()
-    print("  [migrate] platform_videos table done.")
+    print("  [migrate] Pricing tables done.")
 
 
 
 
-def run_knowledge_videos():
-    """Create knowledge_videos table."""
-    import psycopg2, os
-    from app.config import settings
-    dsn = settings.DATABASE_URL.replace("postgresql+psycopg2", "postgresql")
-    conn = psycopg2.connect(dsn)
-    conn.autocommit = True
-    cur = conn.cursor()
-    print("  [migrate] Creating knowledge_videos table...")
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS knowledge_videos (
-            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-            title VARCHAR(255) NOT NULL,
-            description TEXT,
-            category VARCHAR(100) NOT NULL DEFAULT 'general',
-            filename VARCHAR(255) NOT NULL,
-            original_name VARCHAR(255) NOT NULL,
-            file_size INTEGER,
-            duration_secs INTEGER,
-            mime_type VARCHAR(100),
-            thumbnail VARCHAR(255),
-            is_published BOOLEAN DEFAULT false,
-            sort_order INTEGER DEFAULT 0,
-            view_count INTEGER DEFAULT 0,
-            uploaded_by UUID NOT NULL REFERENCES users(id),
-            created_at TIMESTAMP DEFAULT NOW(),
-            updated_at TIMESTAMP DEFAULT NOW()
-        );
-    """)
-    os.makedirs("uploads/knowledge", exist_ok=True)
-    cur.close()
-    conn.close()
-    print("  [migrate] knowledge_videos table done.")
 
-
-# Patch the existing run() to also call run_pdcn, run_chat, run_pricing
 def run_dealer_fields():
     """Add dealer-specific columns to users table using raw psycopg2."""
     dsn = get_dsn()
@@ -725,17 +639,121 @@ def run_sales_register_batch():
         cur.close()
         conn.close()
 
+
+def run_fix_first_hardening():
+    """Fix-first migration: Numeric money columns, claim manual-invoice flag,
+    users.must_change_password, normalised sales-register batch keys."""
+    dsn = get_dsn()
+    conn = psycopg2.connect(dsn)
+    conn.autocommit = True
+    cur = conn.cursor()
+
+    def col_type(table, col):
+        cur.execute("SELECT data_type FROM information_schema.columns WHERE table_name=%s AND column_name=%s", (table, col))
+        r = cur.fetchone()
+        return r[0] if r else None
+
+    # 1) money columns: varchar -> numeric(14,2), tolerating junk like '', ',' or '₹'
+    money = {
+        "pdcn_claims": ["total_amount"],
+        "pdcn_line_items": ["purchase_price", "invoice_rate", "claim_rate", "difference_amt", "total_claim_amt"],
+    }
+    for table, cols in money.items():
+        for c in cols:
+            t = col_type(table, c)
+            if t is None:
+                continue
+            if t == "numeric":
+                print(f"  [migrate] {table}.{c} already numeric.")
+                continue
+            try:
+                cur.execute(f"ALTER TABLE {table} ALTER COLUMN {c} DROP DEFAULT")
+                cleaned = f"regexp_replace({c}, '[^0-9.-]', '', 'g')"
+                cur.execute(f"""
+                    ALTER TABLE {table} ALTER COLUMN {c} TYPE NUMERIC(14,2)
+                    USING CASE
+                        WHEN {c} IS NULL THEN NULL
+                        WHEN {cleaned} ~ '^-?[0-9]+(\\.[0-9]*)?$' THEN ({cleaned})::NUMERIC(14,2)
+                        ELSE 0
+                    END
+                """)
+                print(f"  [migrate] {table}.{c} -> NUMERIC(14,2)")
+            except Exception as e:
+                print(f"  [migrate] {table}.{c} conversion FAILED: {e}")
+    try:
+        cur.execute("ALTER TABLE pdcn_claims ALTER COLUMN total_amount SET DEFAULT 0")
+    except Exception as e:
+        print(f"  [migrate] total_amount default: {e}")
+
+    # 2) manual-invoice flag on claims (back-filled from line items)
+    cur.execute("ALTER TABLE pdcn_claims ADD COLUMN IF NOT EXISTS has_manual_invoice BOOLEAN NOT NULL DEFAULT FALSE")
+    cur.execute("""
+        UPDATE pdcn_claims c SET has_manual_invoice = TRUE
+        WHERE EXISTS (SELECT 1 FROM pdcn_line_items i WHERE i.claim_id = c.id AND i.is_manual_invoice = TRUE)
+    """)
+
+    # 3) force password change flag; flag anyone still on a known default password
+    cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS must_change_password BOOLEAN NOT NULL DEFAULT FALSE")
+    try:
+        from app.auth.security import verify_password
+        known_defaults = ["SuperAdmin@123", "Admin@1234", "User@1234"]
+        cur.execute("SELECT id, hashed_password FROM users WHERE hashed_password IS NOT NULL")
+        flagged = 0
+        for uid, h in cur.fetchall():
+            if any(verify_password(p, h) for p in known_defaults):
+                cur.execute("UPDATE users SET must_change_password = TRUE WHERE id = %s", (uid,))
+                flagged += 1
+        print(f"  [migrate] {flagged} user(s) on a default password flagged for forced change.")
+    except Exception as e:
+        print(f"  [migrate] default-password scan skipped: {e}")
+
+    cur.execute("ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until TIMESTAMP")
+
+    # 3b) claim_no unique per tenant (was globally unique -> tenants sharing a series collided)
+    try:
+        cur.execute("ALTER TABLE pdcn_claims DROP CONSTRAINT IF EXISTS pdcn_claims_claim_no_key")
+        cur.execute("""DO $$ BEGIN
+            IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='uq_pdcn_claim_tenant_no') THEN
+              ALTER TABLE pdcn_claims ADD CONSTRAINT uq_pdcn_claim_tenant_no UNIQUE (tenant_id, claim_no);
+            END IF; END $$;""")
+        print("  [migrate] pdcn_claims.claim_no unique per tenant.")
+    except Exception as e:
+        print(f"  [migrate] claim_no constraint: {e}")
+
+    # 3c) indexes for the hot queries (dashboards, visibility filters, SR lookups)
+    for ddl in (
+        "CREATE INDEX IF NOT EXISTS ix_pdcn_claims_tenant_status ON pdcn_claims (tenant_id, status)",
+        "CREATE INDEX IF NOT EXISTS ix_pdcn_claims_dealer ON pdcn_claims (dealer_id)",
+        "CREATE INDEX IF NOT EXISTS ix_pdcn_line_items_claim ON pdcn_line_items (claim_id)",
+        "CREATE INDEX IF NOT EXISTS ix_sales_register_tenant_invoice ON sales_register (tenant_id, invoice_no)",
+    ):
+        try:
+            cur.execute(ddl)
+        except Exception as e:
+            print(f"  [migrate] index skipped: {e}")
+
+    # 4) normalise free-text sales-register batch values to YYYY-MM where unambiguous
+    try:
+        cur.execute("""
+            UPDATE sales_register SET upload_batch = to_char(to_date(upload_batch, 'Month YYYY'), 'YYYY-MM')
+            WHERE upload_batch ~* '^[a-z]+ [0-9]{4}$' AND upload_batch !~ '^[0-9]{4}-[0-9]{2}$'
+        """)
+    except Exception as e:
+        print(f"  [migrate] batch normalisation skipped: {e}")
+
+    cur.close()
+    conn.close()
+
 _original_run = run
 def run():
     _original_run()
     run_pdcn()
     run_chat()
     run_pricing()
-    run_platform_videos()
-    run_knowledge_videos()
     run_dealer_fields()       # dealer columns on users table
     run_new_lineitem_cols()   # new columns on pdcn_line_items
     run_sales_register_batch()  # sales register batch tracking
+    run_fix_first_hardening()   # Numeric money, manual flag, forced pw change
 
 if __name__ == "__main__":
     run()

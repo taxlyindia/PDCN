@@ -92,31 +92,32 @@ table.detail-table td{padding:10px 12px;font-size:13px;border-bottom:1px solid v
 .action-bar{display:flex;gap:10px;flex-wrap:wrap;padding:16px 22px;background:var(--blue-pale);border-radius:10px;margin-bottom:20px;align-items:center}
 .action-label{font-size:13px;color:var(--ink2);font-weight:500;margin-right:4px}
 </style>
+<link rel="stylesheet" href="/static/css/premium.css"/>
+<link rel="icon" type="image/svg+xml" href="/static/img/logo-mark.svg"/>
 </head>
 <body>
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="icon">T</div>
+    <div class="icon"><img src="/static/img/logo-mark.svg" alt="" width="36" height="36" style="display:block;width:100%;height:100%"/></div>
     <div>
       <div class="name">PDCN <span>CRM</span></div>
-      <div class="badge">Workflow</div>
+      <div class="badge">by Taxly</div>
     </div>
   </div>
   <div class="sidebar-section">
     <div class="sidebar-section-label">PDCN Workflow</div>
-    <a class="nav-item" href="/templates/pdcn-dashboard.html" id="snav-dashboard"><span class="nav-icon">📊</span>Dashboard</a>
-    <a class="nav-item active"><span class="nav-icon">📄</span>Claim Detail</a>
-    <a class="nav-item" href="/templates/pdcn-new-claim.html" id="snav-new" style="display:none"><span class="nav-icon">➕</span>New Claim</a>
-    <a class="nav-item" href="/templates/pdcn-sales-register.html" id="snav-sales" style="display:none"><span class="nav-icon">📊</span>Sales Register</a>
-      <a class="nav-item" href="/templates/chat.html"><span class="nav-icon">💬</span>Chat <span id="chat-unread-badge" style="display:none;background:#ef4444;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:4px">0</span></a>
-    <a class="nav-item" href="/templates/pdcn-sales-template.html" id="snav-template"><span class="nav-icon">📥</span>Templates &amp; Reports</a>
-    <a class="nav-item" href="/templates/help-videos.html"><span class="nav-icon">🎓</span>Help &amp; Training</a>
+    <a class="nav-item" href="/templates/pdcn-dashboard.html" id="snav-dashboard"><span class="nav-icon"></span>Dashboard</a>
+    <a class="nav-item active"><span class="nav-icon"></span>Claim Detail</a>
+    <a class="nav-item" href="/templates/pdcn-new-claim.html" id="snav-new" style="display:none"><span class="nav-icon"></span>New Claim</a>
+    <a class="nav-item" href="/templates/pdcn-sales-register.html" id="snav-sales" style="display:none"><span class="nav-icon"></span>Sales Register</a>
+      <a class="nav-item" href="/templates/chat.html"><span class="nav-icon"></span>Chat <span id="chat-unread-badge" style="display:none;background:#ef4444;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:4px">0</span></a>
+    <a class="nav-item" href="/templates/pdcn-sales-template.html" id="snav-template"><span class="nav-icon"></span>Templates &amp; Reports</a>
   </div>
   <div class="sidebar-footer">
     <div class="user-card">
       <div class="user-avatar" id="t-avatar">U</div>
       <div class="user-info"><div class="user-name" id="t-name">User</div><div class="user-role" id="t-role">—</div></div>
-      <button class="logout-btn" id="logout-btn">⏻</button>
+      <button class="logout-btn" id="logout-btn" title="Sign out" aria-label="Sign out"></button>
     </div>
   </div>
 </aside>
@@ -126,7 +127,7 @@ table.detail-table td{padding:10px 12px;font-size:13px;border-bottom:1px solid v
     <span class="topbar-title" id="topbar-title">Claim Detail</span>
     <div style="display:flex;gap:8px;align-items:center">
       <button class="btn btn-ghost btn-sm" onclick="history.back()">← Back</button>
-      <button class="btn btn-success btn-sm" id="dl-excel-btn" onclick="downloadClaimExcel()">📥 Download Excel</button>
+      <button class="btn btn-success btn-sm" id="dl-excel-btn" onclick="downloadClaimExcel()">Download Excel</button>
     </div>
   </div>
   <div class="page-content">
@@ -137,10 +138,10 @@ table.detail-table td{padding:10px 12px;font-size:13px;border-bottom:1px solid v
 
       <!-- Header -->
       <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;flex-wrap:wrap;gap:10px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;flex-wrap:wrap;gap:6px">
           <div>
-            <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:22px;font-weight:800" id="claim-no">—</div>
-            <div style="font-size:13px;color:var(--ink2);margin-top:4px" id="claim-date">—</div>
+            <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:17px;font-weight:800" id="claim-no">—</div>
+            <div style="font-size:12px;color:var(--ink2);margin-top:1px" id="claim-date">—</div>
           </div>
           <div id="claim-status-badge"></div>
         </div>
@@ -149,46 +150,41 @@ table.detail-table td{padding:10px 12px;font-size:13px;border-bottom:1px solid v
 
       <!-- Line Items -->
       <div class="card">
-        <div class="card-title">📦 Line Items</div>
+        <div class="card-title">Line Items</div>
         <div style="overflow-x:auto;max-width:100%">
           <table class="detail-table">
             <thead><tr>
               <th>#</th><th>Material Code</th><th>Brand Code</th><th>Invoice No</th><th>Manual?</th>
               <th>Invoice Date</th><th style="min-width:180px">Product Name</th><th>Product Code</th>
               <th>Qty</th><th>Purchase Price (A)</th><th>Allowed SD Price (B)</th><th>Selling Price</th>
-              <th>Diff Price (A-B)*C</th><th>Billed To</th><th>Billed Date</th><th>Dealer Inv No</th>
+              <th>Diff Price (A-B)*C</th><th>Billed To</th><th>Billed Date</th><th>Distributor invoice no</th>
               <th>CN Type</th>
             </tr></thead>
             <tbody id="items-tbody"></tbody>
           </table>
         </div>
-        <div style="display:flex;justify-content:flex-end;gap:24px;margin-top:14px;padding:12px;background:rgba(99,102,241,.05);border-radius:8px">
-          <div style="text-align:right"><div style="font-size:11px;color:var(--muted)">Total Qty</div><div style="font-size:20px;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;color:var(--primary)" id="ttl-qty">0</div></div>
-          <div style="text-align:right"><div style="font-size:11px;color:var(--muted)">Total Claim Amount (Σ Diff)</div><div style="font-size:20px;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;color:var(--primary)" id="ttl-amt">₹0</div></div>
+        <div style="display:flex;justify-content:flex-end;gap:20px;margin-top:8px;padding:6px 12px;background:rgba(99,102,241,.05);border-radius:8px">
+          <div style="text-align:right"><div style="font-size:11px;color:var(--muted)">Total Qty</div><div style="font-size:16px;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;color:var(--primary)" id="ttl-qty">0</div></div>
+          <div style="text-align:right"><div style="font-size:11px;color:var(--muted)">Total Claim Amount (Σ Diff)</div><div style="font-size:16px;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;color:var(--primary)" id="ttl-amt">₹0</div></div>
         </div>
       </div>
 
       <!-- Attachments -->
       <div class="card" id="attachments-card">
-        <div class="card-title">📎 Documents</div>
+        <div class="card-title">Documents</div>
         <div id="attachments-list"></div>
       </div>
 
       <!-- Credit Note (if generated) -->
       <div class="card" id="cn-card" style="display:none">
-        <div class="card-title">✅ Credit Note</div>
+        <div class="card-title">Credit Note</div>
         <div id="cn-detail"></div>
       </div>
 
-      <!-- Videos -->
-      <div class="card" id="videos-card">
-        <div class="card-title">🎬 Video Evidence</div>
-        <div id="videos-list"><div style="color:var(--ink2);font-size:13px">No videos uploaded</div></div>
-      </div>
 
       <!-- Approval Timeline -->
       <div class="card">
-        <div class="card-title">🕐 Approval Timeline</div>
+        <div class="card-title">Approval Timeline</div>
         <div class="timeline" id="timeline"></div>
       </div>
     </div>
@@ -274,11 +270,14 @@ function renderClaim(){
   var c=claimData;
   document.getElementById('topbar-title').textContent='Claim: '+c.claim_no;
   document.getElementById('claim-no').textContent=c.claim_no;
-  document.getElementById('claim-date').textContent='Requested: '+(c.request_date?new Date(c.request_date).toLocaleDateString('en-IN'):'—');
+  document.getElementById('claim-date').textContent='Requested: '+(c.request_date?pdDate(c.request_date):'—');
   document.getElementById('claim-status-badge').innerHTML=statusPill(c.status);
+  if(c.has_manual_invoice){
+    document.getElementById('claim-status-badge').innerHTML+=' <span class="pd-flag">Manual invoice: check against the distributor documents</span>';
+  }
 
   document.getElementById('header-fields').innerHTML=[
-    {l:'Dealer',v:c.dealer_name},{l:'Dealer Code',v:c.dealer_code||'—'},
+    {l:'Distributor',v:c.dealer_name},{l:'Distributor code',v:c.dealer_code||'—'},
     {l:'Region',v:c.region||'—'},{l:'State',v:c.state||'—'},
     {l:'Sales Person',v:c.sales_person||'—'},{l:'Claim Type',v:(c.claim_type||'pdcn').toUpperCase()},
     {l:'CN Remarks',v:c.cn_remarks||'—'},{l:'Finance Remarks',v:c.finance_remarks||'—'},
@@ -287,9 +286,9 @@ function renderClaim(){
   // Line items
   var tbody=document.getElementById('items-tbody');
   tbody.innerHTML=(c.line_items||[]).map(function(item,i){
-    var invDate   = item.invoice_date ? new Date(item.invoice_date).toLocaleDateString('en-IN') : '—';
-    var billDate  = item.billed_date  ? new Date(item.billed_date).toLocaleDateString('en-IN')  : '—';
-    var fmtAmt = function(v){ return v && v!='0' ? '₹'+v : '—'; };
+    var invDate   = item.invoice_date ? pdDate(item.invoice_date) : '—';
+    var billDate  = item.billed_date  ? pdDate(item.billed_date)  : '—';
+    var fmtAmt = function(v){ return v && v!='0' ? '₹'+pdInr(v) : '—'; };
     return '<tr>'+
       '<td style="color:var(--tx-3);text-align:center">'+(i+1)+'</td>'+
       '<td><span style="font-family:JetBrains Mono,monospace;font-size:12px">'+(item.sap_material_code||'—')+'</span></td>'+
@@ -334,8 +333,8 @@ function renderClaim(){
   if(c.attachments&&c.attachments.length){
     attList.innerHTML=c.attachments.map(function(a){
       return '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--blue-pale);border-radius:8px;margin-bottom:8px">'+
-        '<span>📎 '+a.original_name+'</span>'+
-        '<button onclick="downloadFile(\'/api/v1/pdcn/attachments/\'+this.dataset.fn,this.dataset.on)" data-fn="'+a.filename+'" data-on="'+a.original_name+'" style="background:var(--primary-bg);border:1.5px solid var(--blue-border);color:var(--primary);border-radius:6px;padding:4px 12px;cursor:pointer;font-size:12.5px;font-weight:700">⬇ Download</button>'+
+        '<span>'+a.original_name+'</span>'+
+        '<button onclick="downloadFile(\'/api/v1/pdcn/attachments/\'+this.dataset.fn,this.dataset.on)" data-fn="'+a.filename+'" data-on="'+a.original_name+'" style="background:var(--primary-bg);border:1.5px solid var(--blue-border);color:var(--primary);border-radius:6px;padding:4px 12px;cursor:pointer;font-size:12.5px;font-weight:700">Download</button>'+
       '</div>';
     }).join('');
   }else{
@@ -349,14 +348,12 @@ function renderClaim(){
     document.getElementById('cn-detail').innerHTML=
       '<div class="detail-grid">'+
       '<div class="detail-field"><div class="detail-label">CN Number</div><div class="detail-val" style="font-weight:700;color:#10b981">'+cn.cn_number+'</div></div>'+
-      '<div class="detail-field"><div class="detail-label">CN Date</div><div class="detail-val">'+new Date(cn.cn_date).toLocaleDateString('en-IN')+'</div></div>'+
+      '<div class="detail-field"><div class="detail-label">CN Date</div><div class="detail-val">'+pdDate(cn.cn_date)+'</div></div>'+
       '<div class="detail-field"><div class="detail-label">CN Amount</div><div class="detail-val" style="font-weight:700;color:var(--primary)">₹'+cn.cn_amount+'</div></div>'+
       '</div>'+
-      (cn.cn_filename?'<button onclick="downloadFile(this.dataset.fn,this.dataset.on)" data-fn="'+cn.cn_filename+'" data-on="'+(cn.cn_original_name||cn.cn_filename)+'" style="background:var(--primary-bg);border:1.5px solid var(--blue-border);color:var(--primary);border-radius:6px;padding:5px 14px;cursor:pointer;font-size:13px;font-weight:700">⬇ Download Credit Note PDF</button>':'');
+      (cn.cn_filename?'<button onclick="downloadFile(this.dataset.fn,this.dataset.on)" data-fn="'+cn.cn_filename+'" data-on="'+(cn.cn_original_name||cn.cn_filename)+'" style="background:var(--primary-bg);border:1.5px solid var(--blue-border);color:var(--primary);border-radius:6px;padding:5px 14px;cursor:pointer;font-size:13px;font-weight:700">Download Credit Note PDF</button>':'');
   }
 
-  // Videos
-  loadVideos();
 
   // Timeline
   var tl=document.getElementById('timeline');
@@ -370,8 +367,8 @@ function renderClaim(){
       else if(l.action==='SENT_BACK')dotCls='sent_back';
       return '<div class="tl-item">'+
         '<div class="tl-dot '+dotCls+'"></div>'+
-        '<div class="tl-action">'+l.action.replace(/_/g,' ')+'</div>'+
-        '<div class="tl-meta">'+( l.actioned_by_name||'System')+' · '+(l.actioned_by_role||'').replace(/_/g,' ')+' · '+new Date(l.created_at).toLocaleString('en-IN')+'</div>'+
+        '<div class="tl-action">'+pdAction(l.action)+'</div>'+
+        '<div class="tl-meta">'+( l.actioned_by_name||'System')+' · '+pdRole(l.actioned_by_role)+' · '+pdDateTime(l.created_at)+'</div>'+
         (l.remarks?'<div class="tl-remarks">'+l.remarks+'</div>':'')+
       '</div>';
     }).join('');
@@ -387,26 +384,26 @@ function renderActionBar(s){
   var html='<span class="action-label">Actions:</span>';
   var hasAction=false;
   if(s==='submitted'&&['cn_team','finance_cfa_team','super_admin','tenant_admin'].includes(role)){
-    html+='<button class="btn btn-approve" onclick="openAction(\'cn_approve\')">✓ CN Approve</button>';
-    html+='<button class="btn btn-reject" onclick="openAction(\'cn_reject\')">✕ CN Reject</button>';
+    html+='<button class="btn btn-approve" onclick="openAction(\'cn_approve\')">CN Approve</button>';
+    html+='<button class="btn btn-reject" onclick="openAction(\'cn_reject\')">CN Reject</button>';
     html+='<button class="btn btn-warning" onclick="openAction(\'send_back\')">↩ Send Back</button>';
     hasAction=true;
   }
   if(s==='cn_approved'&&['finance_team','finance_cfa_team','super_admin','tenant_admin'].includes(role)){
-    html+='<button class="btn btn-approve" onclick="openAction(\'fin_approve\')">✓ Finance Approve</button>';
-    html+='<button class="btn btn-reject" onclick="openAction(\'fin_reject\')">✕ Finance Reject</button>';
+    html+='<button class="btn btn-approve" onclick="openAction(\'fin_approve\')">Finance Approve</button>';
+    html+='<button class="btn btn-reject" onclick="openAction(\'fin_reject\')">Finance Reject</button>';
     hasAction=true;
   }
   if(s==='finance_approved'&&['cfa_team','finance_cfa_team','super_admin','tenant_admin'].includes(role)){
-    html+='<button class="btn btn-primary" onclick="window.location.href=\'/templates/pdcn-credit-note.html?id='+claimId+'\'">📄 Generate Credit Note</button>';
+    html+='<button class="btn btn-primary" onclick="window.location.href=\'/templates/pdcn-credit-note.html?id='+claimId+'\'">Generate Credit Note</button>';
     hasAction=true;
   }
   if(s==='cn_generated'&&['cfa_team','finance_cfa_team','super_admin','tenant_admin'].includes(role)){
-    html+='<button class="btn btn-approve" onclick="completeClaim()">✓ Mark Completed</button>';
+    html+='<button class="btn btn-approve" onclick="completeClaim()">Mark Completed</button>';
     hasAction=true;
   }
   if((s==='draft'||s==='sent_back')&&['dealer','super_admin','tenant_admin'].includes(role)){
-    html+='<button class="btn btn-primary" onclick="window.location.href=\'/templates/pdcn-new-claim.html?id='+claimId+'\'">✏ Edit & Resubmit</button>';
+    html+='<button class="btn btn-primary" onclick="window.location.href=\'/templates/pdcn-new-claim.html?id='+claimId+'\'">Edit & Resubmit</button>';
     hasAction=true;
   }
   if(hasAction){bar.style.cssText='';bar.innerHTML=html;}
@@ -466,23 +463,7 @@ async function exportThisClaim(){
   }catch(e){alert(e.message);}
 }
 
-async function loadVideos(){
-  try{
-    var res = await callAPI('/pdcn/claims/'+claimId+'/videos');
-    var list = document.getElementById('videos-list');
-    if(!res||!res.length){list.innerHTML='<div style="color:var(--ink2);font-size:13px">No videos uploaded</div>';return;}
-    list.innerHTML = res.map(function(v){
-      var size = v.file_size ? (v.file_size/1024/1024).toFixed(1)+'MB' : '';
-      return '<div style="display:flex;align-items:center;justify-content:space-between;padding:12px;background:var(--blue-pale);border-radius:8px;margin-bottom:8px">'+
-        '<div>'+
-          '<div style="font-size:13px;font-weight:600;margin-bottom:2px">🎬 '+v.original_name+'</div>'+
-          '<div style="font-size:11px;color:var(--muted)">'+(v.description||'')+(size?' · '+size:'')+'</div>'+
-        '</div>'+
-        '<a href="/api/v1/pdcn/videos/'+v.filename+'" target="_blank" style="color:var(--primary);font-size:13px;text-decoration:none;padding:6px 14px;border:1px solid var(--blue-border);border-radius:6px">▶ Play</a>'+
-      '</div>';
-    }).join('');
-  }catch(e){console.warn('videos',e);}
-}
 </script>
+<script src="/static/js/premium.js"></script>
 </body>
 </html>

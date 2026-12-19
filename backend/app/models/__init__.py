@@ -3,8 +3,8 @@ import uuid
 from datetime import datetime, timedelta
 
 from sqlalchemy import (
-    Boolean, Column, DateTime, Enum, ForeignKey,
-    Integer, String, Text, UniqueConstraint, func
+    Boolean, Column, DateTime, Enum, ForeignKey, Index,
+    Integer, Numeric, String, Text, UniqueConstraint, func
 )
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
@@ -104,6 +104,8 @@ class User(Base):
     email_verified = Column(Boolean, default=False)
     last_login = Column(DateTime, nullable=True)
     failed_login_attempts = Column(Integer, default=0)
+    locked_until = Column(DateTime, nullable=True)   # brute-force lockout expiry
+    must_change_password = Column(Boolean, default=False, nullable=False, server_default="false")  # force change on first login
 
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -261,7 +263,7 @@ class PDCNClaim(Base):
     __tablename__ = "pdcn_claims"
     id             = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     tenant_id      = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
-    claim_no       = Column(String(50), nullable=False, unique=True)   # auto-generated
+    claim_no       = Column(String(50), nullable=False)   # auto-generated; unique per tenant
     dealer_id      = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
     dealer_name    = Column(String(255), nullable=False)
     dealer_code    = Column(String(100), nullable=True)
@@ -272,7 +274,8 @@ class PDCNClaim(Base):
     claim_type     = Column(String(50), default="pdcn")
     status         = Column(String(50), default="draft", nullable=False)
     total_qty      = Column(Integer, default=0)
-    total_amount   = Column(String(50), default="0")
+    total_amount   = Column(Numeric(14, 2), default=0)
+    has_manual_invoice = Column(Boolean, default=False, nullable=False, server_default="false")  # any manual-invoice line item (Finance scrutiny flag)
     cn_remarks     = Column(Text, nullable=True)
     finance_remarks= Column(Text, nullable=True)
     cfa_remarks    = Column(Text, nullable=True)
@@ -286,6 +289,12 @@ class PDCNClaim(Base):
     created_at     = Column(DateTime, default=datetime.utcnow)
     updated_at     = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     submitted_at   = Column(DateTime, nullable=True)
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "claim_no", name="uq_pdcn_claim_tenant_no"),
+        Index("ix_pdcn_claims_tenant_status", "tenant_id", "status"),
+        Index("ix_pdcn_claims_dealer", "dealer_id"),
+    )
 
     line_items     = relationship("PDCNLineItem",    back_populates="claim", cascade="all, delete-orphan")
     attachments    = relationship("PDCNAttachment",  back_populates="claim", cascade="all, delete-orphan")
@@ -307,16 +316,16 @@ class PDCNLineItem(Base):
     product_code      = Column(String(100), nullable=True)
     batch_no          = Column(String(100), nullable=True)
     quantity          = Column(Integer, nullable=False)
-    purchase_price    = Column(String(50), nullable=True)    # Purchase Price
-    invoice_rate      = Column(String(50), nullable=False)   # Allowed SD Price
-    claim_rate        = Column(String(50), nullable=False)   # Selling Price (dealer invoice)
-    difference_amt    = Column(String(50), nullable=True)    # Diff Price
+    purchase_price    = Column(Numeric(14, 2), nullable=True)    # Purchase Price
+    invoice_rate      = Column(Numeric(14, 2), nullable=False)   # Allowed SD Price
+    claim_rate        = Column(Numeric(14, 2), nullable=False)   # Selling Price (dealer invoice)
+    difference_amt    = Column(Numeric(14, 2), nullable=True)    # Diff Price
     billed_to         = Column(String(255), nullable=True)   # Billed To (hospital/customer)
     billed_date       = Column(DateTime, nullable=True)      # Billed Date
     dealer_invoice_no = Column(String(100), nullable=True)   # Dealer Invoice Number
     credit_note_type  = Column(String(20), nullable=True)    # CR1, CR2, CR3 etc
     tax               = Column(String(50), nullable=True)
-    total_claim_amt   = Column(String(50), nullable=True)
+    total_claim_amt   = Column(Numeric(14, 2), nullable=True)
     reason            = Column(Text, nullable=True)
     remarks           = Column(Text, nullable=True)
     created_at        = Column(DateTime, default=datetime.utcnow)
@@ -480,64 +489,3 @@ class TenantSubscription(Base):
     is_active       = Column(Boolean, default=True)
     created_at      = Column(DateTime, default=datetime.utcnow)
     updated_at      = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-
-# ─── PDCN Video Attachments ────────────────────────────────────
-class PDCNVideo(Base):
-    __tablename__ = "pdcn_videos"
-    id              = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    claim_id        = Column(UUID(as_uuid=True), ForeignKey("pdcn_claims.id"), nullable=False)
-    tenant_id       = Column(UUID(as_uuid=True), ForeignKey("tenants.id"), nullable=False)
-    filename        = Column(String(255), nullable=False)
-    original_name   = Column(String(255), nullable=False)
-    file_size       = Column(Integer, nullable=True)
-    duration_secs   = Column(Integer, nullable=True)
-    mime_type       = Column(String(100), nullable=True)
-    thumbnail       = Column(String(255), nullable=True)
-    description     = Column(Text, nullable=True)
-    uploaded_by     = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    created_at      = Column(DateTime, default=datetime.utcnow)
-
-
-# ─── Platform Knowledge Videos (uploaded by Super Admin) ──────
-class PlatformVideo(Base):
-    __tablename__ = "platform_videos"
-    id            = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    title         = Column(String(255), nullable=False)
-    description   = Column(Text, nullable=True)
-    category      = Column(String(100), nullable=False, default="general")
-    filename      = Column(String(255), nullable=False)
-    original_name = Column(String(255), nullable=False)
-    file_size     = Column(Integer, nullable=True)
-    mime_type     = Column(String(100), nullable=True)
-    thumbnail_url = Column(String(255), nullable=True)
-    duration_secs = Column(Integer, nullable=True)
-    is_published  = Column(Boolean, default=False)
-    view_count    = Column(Integer, default=0)
-    target_roles  = Column(String(255), nullable=True)  # comma-sep roles or "all"
-    sort_order    = Column(Integer, default=0)
-    uploaded_by   = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=True)
-    created_at    = Column(DateTime, default=datetime.utcnow)
-    updated_at    = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
-
-
-# ─── Knowledge / Tutorial Videos (Super Admin uploads) ────────
-class KnowledgeVideo(Base):
-    __tablename__ = "knowledge_videos"
-    id            = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    title         = Column(String(255), nullable=False)
-    description   = Column(Text, nullable=True)
-    category      = Column(String(100), nullable=False, default="general")
-    # categories: overview | workflow | dealer | cn_team | finance | cfa | admin
-    filename      = Column(String(255), nullable=False)
-    original_name = Column(String(255), nullable=False)
-    file_size     = Column(Integer, nullable=True)
-    duration_secs = Column(Integer, nullable=True)
-    mime_type     = Column(String(100), nullable=True)
-    thumbnail     = Column(String(255), nullable=True)
-    is_published  = Column(Boolean, default=False)
-    sort_order    = Column(Integer, default=0)
-    view_count    = Column(Integer, default=0)
-    uploaded_by   = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False)
-    created_at    = Column(DateTime, default=datetime.utcnow)
-    updated_at    = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)

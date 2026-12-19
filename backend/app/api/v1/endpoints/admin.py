@@ -173,8 +173,7 @@ def delete_tenant(tenant_id: str, admin=Depends(get_super_admin), db: Session = 
 @router.get("/users")
 def list_all_users(
     page: int = Query(1, ge=1),
-    per_page: int = Query(20, ge=1, le=100),
-    per_page_max: int = Query(500, include_in_schema=False),
+    per_page: int = Query(20, ge=1, le=500),
     admin=Depends(get_super_admin),
     db: Session = Depends(get_db),
 ):

@@ -22,6 +22,8 @@ from app.schemas import (
 )
 from app.services.tenant_service import create_tenant_with_admin
 from app.utils.email import send_password_reset_email
+from app.services.demo import DEMO_ROLES, ensure_demo_workspace, is_demo_email
+from pydantic import BaseModel
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -90,27 +92,28 @@ def login(data: LoginRequest, request: Request, db: Session = Depends(get_db)):
         _log_login(db, request, None, None, data.email, False, "User not found")
         raise HTTPException(status_code=401, detail="Invalid credentials")
 
-    # Account lockout check
-    if (user.failed_login_attempts or 0) >= MAX_FAILED_ATTEMPTS:
-        if user.last_login and (datetime.utcnow() - user.last_login).total_seconds() < LOCKOUT_MINUTES * 60:
-            raise HTTPException(
-                status_code=429,
-                detail=f"Account temporarily locked after {MAX_FAILED_ATTEMPTS} failed attempts. "
-                       f"Try again in {LOCKOUT_MINUTES} minutes."
-            )
-        else:
-            # Lockout expired, reset counter
-            user.failed_login_attempts = 0
-            db.commit()
+    # Account lockout check (locked_until is set when the failure limit is reached)
+    if user.locked_until and user.locked_until > datetime.utcnow():
+        mins = int((user.locked_until - datetime.utcnow()).total_seconds() // 60) + 1
+        raise HTTPException(
+            status_code=429,
+            detail=f"Account temporarily locked after {MAX_FAILED_ATTEMPTS} failed attempts. Try again in {mins} minute(s).",
+        )
+    if user.locked_until and user.locked_until <= datetime.utcnow():
+        user.locked_until = None
+        user.failed_login_attempts = 0
+        db.commit()
 
     if not verify_password(data.password, user.hashed_password):
         user.failed_login_attempts = (user.failed_login_attempts or 0) + 1
+        if user.failed_login_attempts >= MAX_FAILED_ATTEMPTS:
+            user.locked_until = datetime.utcnow() + timedelta(minutes=LOCKOUT_MINUTES)
         db.commit()
         _log_login(db, request, user.id, user.tenant_id, data.email, False, "Wrong password")
         remaining = MAX_FAILED_ATTEMPTS - user.failed_login_attempts
         if remaining > 0:
             raise HTTPException(status_code=401, detail=f"Invalid credentials. {remaining} attempt(s) remaining.")
-        raise HTTPException(status_code=429, detail="Account locked due to too many failed attempts.")
+        raise HTTPException(status_code=429, detail=f"Account locked for {LOCKOUT_MINUTES} minutes due to too many failed attempts.")
 
     if user.status == UserStatus.DISABLED:
         raise HTTPException(status_code=403, detail="Account is disabled. Contact your admin.")
@@ -130,11 +133,27 @@ def login(data: LoginRequest, request: Request, db: Session = Depends(get_db)):
             raise HTTPException(status_code=403, detail="Your organisation account is disabled.")
 
     user.failed_login_attempts = 0
+    user.locked_until = None
     _log_login(db, request, user.id, user.tenant_id, data.email, True)
     return _build_token_response(user, db)
 
 
 # ─────────────────────────── Refresh Token ───────────────────────────
+
+class DemoLoginRequest(BaseModel):
+    role: str = "distributor"
+
+
+@router.post("/demo-login", response_model=TokenResponse)
+def demo_login(data: DemoLoginRequest, db: Session = Depends(get_db)):
+    """Sign in to the shared demo workspace as one of the sample roles."""
+    if not settings.ENABLE_DEMO:
+        raise HTTPException(status_code=404, detail="The live demo is not available.")
+    if data.role not in DEMO_ROLES:
+        raise HTTPException(status_code=400, detail="Choose one of: " + ", ".join(DEMO_ROLES))
+    users = ensure_demo_workspace(db, settings.DEMO_RESET_HOURS)
+    return _build_token_response(users[data.role], db)
+
 
 @router.post("/refresh", response_model=TokenResponse)
 def refresh_token(data: RefreshTokenRequest, db: Session = Depends(get_db)):
@@ -178,7 +197,7 @@ def logout(data: RefreshTokenRequest, db: Session = Depends(get_db)):
 async def forgot_password(data: PasswordResetRequest, background: BackgroundTasks, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == data.email, User.status == UserStatus.ACTIVE).first()
     # Always return success to prevent email enumeration
-    if user:
+    if user and not is_demo_email(user.email):
         token = generate_reset_token()
         expires = datetime.utcnow() + timedelta(minutes=30)
         reset_rec = PasswordResetToken(user_id=user.id, token=token, expires_at=expires)
@@ -218,11 +237,16 @@ def change_password(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if is_demo_email(current_user.email):
+        raise HTTPException(status_code=403, detail="Passwords can't be changed in the demo workspace.")
     if not current_user.hashed_password:
         raise HTTPException(status_code=400, detail="Account uses social login; no password to change.")
     if not verify_password(data.current_password, current_user.hashed_password):
         raise HTTPException(status_code=400, detail="Current password is incorrect")
+    if verify_password(data.new_password, current_user.hashed_password):
+        raise HTTPException(status_code=400, detail="New password must be different from the current password")
     current_user.hashed_password = hash_password(data.new_password)
+    current_user.must_change_password = False
     db.commit()
     return {"message": "Password changed successfully"}
 
@@ -320,7 +344,7 @@ def me(current_user: User = Depends(get_current_user)):
 from pathlib import Path as _Path
 import uuid as _uuid
 
-_PHOTO_DIR = _Path("uploads/avatars")
+_PHOTO_DIR = _Path(__import__("app.config", fromlist=["settings"]).settings.UPLOAD_DIR) / "avatars"
 _PHOTO_DIR.mkdir(parents=True, exist_ok=True)
 
 @router.post("/profile/photo")

@@ -34,68 +34,43 @@
   </style>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Nunito:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
 <script src="/static/js/app.js"></script>
+<link rel="stylesheet" href="/static/css/premium.css"/>
+<link rel="icon" type="image/svg+xml" href="/static/img/logo-mark.svg"/>
 </head>
 <body>
-<div class="app-shell">
-
-  <!-- Sidebar -->
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-brand">
-      <span class="brand-icon">◈</span>
-      <span class="brand-name" id="brandName">CRM</span>
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="icon"><img src="/static/img/logo-mark.svg" alt="" width="36" height="36" style="display:block;width:100%;height:100%"/></div>
+    <div><div class="name" id="brandName">PDCN CRM</div><div class="badge">by Taxly</div></div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">Administration</div>
+    <a class="nav-item" href="/templates/tenant-dashboard.html"><span class="nav-icon"></span>Dashboard</a>
+    <a class="nav-item" href="/templates/tenant-users.html"><span class="nav-icon"></span>User Management</a>
+    <a class="nav-item active" href="/templates/tenant-logs.html"><span class="nav-icon"></span>Activity Logs</a>
+    <a class="nav-item" href="/templates/tenant-profile.html"><span class="nav-icon"></span>My Profile</a>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-section-label">PDCN Workflow</div>
+    <a class="nav-item" href="/templates/pdcn-dashboard.html"><span class="nav-icon"></span>PDCN Dashboard</a>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar" id="t-avatar">U</div>
+      <div class="user-info"><div class="user-name" id="t-name">User</div><div class="user-role" id="t-role">Member</div></div>
+      <button class="logout-btn" id="logout-btn" title="Sign out" aria-label="Sign out"></button>
     </div>
-    <nav class="sidebar-nav">
-      <div class="nav-section-label">Menu</div>
-      <a href="/templates/tenant-dashboard.html" class="nav-item"><span class="nav-icon">◈</span>Dashboard</a>
-      <a href="/templates/tenant-users.html" class="nav-item"><span class="nav-icon">◎</span>Users</a>
-      
-      <a href="/templates/tenant-profile.html" class="nav-item"><span class="nav-icon">◉</span>Profile</a>
-    </nav>
-    <div class="sidebar-footer">
-      <div class="sidebar-user">
-        <div class="user-avatar-sm" id="sidebarAvatar">U</div>
-        <div class="user-meta">
-          <div class="user-meta-name" id="sidebarName">Loading...</div>
-          <div class="user-meta-role" id="sidebarRole">—</div>
-        </div>
-      </div>
+  </div>
+</aside>
+
+<div class="main-content">
+  <div class="topbar"><span class="topbar-title">Activity Logs</span>
+    <div style="display:flex;gap:8px;align-items:center;margin-left:auto">
+      <input type="text" id="searchInput" placeholder="Search logs..." oninput="filterLogs()" style="width:220px">
+      <button class="btn btn-outline btn-sm" onclick="exportLogs()">Export CSV</button>
     </div>
-  </aside>
-
-  <!-- Main -->
-  <div class="main-wrapper">
-    <header class="topbar">
-      <button class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
-      <div class="topbar-title">Activity Logs</div>
-      <div class="topbar-right">
-        <div class="search-box">
-          <span class="search-icon">⌕</span>
-          <input type="text" id="searchInput" placeholder="Search logs..." oninput="filterLogs()">
-        </div>
-        <div class="dropdown" id="profileDropdown">
-          <button class="topbar-avatar" id="topbarAvatar" onclick="toggleDropdown()">U</button>
-          <div class="dropdown-menu" id="dropMenu">
-            <div class="dropdown-header">
-              <div id="ddName">User</div>
-              <div class="dd-email" id="ddEmail"></div>
-            </div>
-            <hr class="dropdown-divider">
-            <a class="dropdown-item" href="/templates/tenant-profile.html">⚙ Profile</a>
-            <a class="dropdown-item" onclick="logout()">⎋ Logout</a>
-          </div>
-        </div>
-      </div>
-    </header>
-
-    <main class="content">
-      <div class="page-header">
-        <div>
-          <h1 class="page-title">Activity Logs</h1>
-          <p class="page-subtitle">Track all actions performed within your organization</p>
-        </div>
-        <button class="btn btn-outline btn-sm" onclick="exportLogs()">↓ Export</button>
-      </div>
-
+  </div>
+  <div class="page-content">
       <!-- Tabs -->
       <div class="log-tabs">
         <div class="log-tab active" onclick="switchTab(this,'activity')">Activity Log</div>
@@ -103,7 +78,7 @@
       </div>
 
       <!-- Filters -->
-      <div class="card" style="padding:16px 20px; margin-bottom:20px;">
+      <div class="card" style="padding:8px 12px; margin-bottom:8px;">
         <div class="filter-row">
           <div class="filter-group">
             <select id="userFilter" class="filter-select" onchange="filterLogs()">
@@ -121,17 +96,16 @@
             <input type="date" id="dateFrom" class="filter-select" onchange="filterLogs()" placeholder="From">
             <input type="date" id="dateTo" class="filter-select" onchange="filterLogs()" placeholder="To">
           </div>
-          <button class="btn btn-ghost btn-sm" onclick="clearFilters()">✕ Clear</button>
+          <button class="btn btn-ghost btn-sm" onclick="clearFilters()">Clear</button>
         </div>
       </div>
 
       <!-- Log Content -->
-      <div class="card" style="padding:24px;" id="logContainer">
+      <div class="card" style="padding:8px 14px;" id="logContainer">
         <div class="table-empty">Loading logs...</div>
       </div>
 
       <div class="pagination" id="pagination"></div>
-    </main>
   </div>
 </div>
 
@@ -219,8 +193,8 @@
   function getActionIcon(action) {
     const a = (action || '').toLowerCase();
     if (a.includes('create') || a.includes('add')) return { icon:'＋', cls:'create' };
-    if (a.includes('update') || a.includes('edit') || a.includes('change')) return { icon:'✎', cls:'update' };
-    if (a.includes('delete') || a.includes('remove')) return { icon:'✕', cls:'delete' };
+    if (a.includes('update') || a.includes('edit') || a.includes('change')) return { icon:'', cls:'update' };
+    if (a.includes('delete') || a.includes('remove')) return { icon:'', cls:'delete' };
     if (a.includes('login') || a.includes('signin')) return { icon:'→', cls:'login' };
     if (a.includes('logout') || a.includes('signout')) return { icon:'←', cls:'logout' };
     return { icon:'◈', cls:'default' };
@@ -243,7 +217,7 @@
     const page = filteredLogs.slice(start, start + PAGE_SIZE);
 
     if (!filteredLogs.length) {
-      container.innerHTML = `<div class="empty-logs"><div class="empty-icon">📋</div><div>No logs found</div></div>`;
+      container.innerHTML = `<div class="empty-logs"><div class="empty-icon"></div><div>No logs found</div></div>`;
       document.getElementById('pagination').innerHTML = '';
       return;
     }
@@ -312,28 +286,17 @@
     a.click();
   }
 
-  function toggleDropdown() {
-    document.getElementById('dropMenu').classList.toggle('show');
-  }
-  document.addEventListener('click', e => {
-    if (!document.getElementById('profileDropdown')?.contains(e.target))
-      document.getElementById('dropMenu')?.classList.remove('show');
-  });
-
-  // Init user info
   const me = Auth.getUser();
   if (me) {
     const initials = (me.full_name || me.email || 'U').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
-    document.getElementById('sidebarAvatar').textContent = initials;
-    document.getElementById('topbarAvatar').textContent = initials;
-    document.getElementById('sidebarName').textContent = me.full_name || me.email;
-    document.getElementById('sidebarRole').textContent = me.role?.replace(/_/g,' ') || '';
-    document.getElementById('ddName').textContent = me.full_name || 'User';
-    document.getElementById('ddEmail').textContent = me.email || '';
-    document.getElementById('brandName').textContent = me.company_name || 'CRM';
+    document.getElementById('t-avatar').textContent = initials;
+    document.getElementById('t-name').textContent = me.full_name || me.email;
+    document.getElementById('t-role').textContent = me.role ? me.role.replace(/_/g,' ') : '';
   }
+  document.getElementById('logout-btn').onclick = function(){ localStorage.clear(); window.location.href='/templates/login.html'; };
 
   loadLogs();
 </script>
+<script src="/static/js/premium.js"></script>
 </body>
 </html>

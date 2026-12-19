@@ -27,30 +27,31 @@
 .sum-label{font-size:11px;color:var(--ink2);margin-bottom:3px}
 .sum-val{font-size:15px;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif}
 </style>
+<link rel="stylesheet" href="/static/css/premium.css"/>
+<link rel="icon" type="image/svg+xml" href="/static/img/logo-mark.svg"/>
 </head>
 <body>
 <aside class="sidebar">
   <div class="sidebar-logo">
-    <div class="icon">T</div>
+    <div class="icon"><img src="/static/img/logo-mark.svg" alt="" width="36" height="36" style="display:block;width:100%;height:100%"/></div>
     <div>
       <div class="name">PDCN <span>CRM</span></div>
-      <div class="badge">Workflow</div>
+      <div class="badge">by Taxly</div>
     </div>
   </div>
   <div class="sidebar-section">
     <div class="sidebar-section-label">PDCN Workflow</div>
-    <a class="nav-item" href="/templates/pdcn-dashboard.html" id="snav-dashboard"><span class="nav-icon">📊</span>Dashboard</a>
-    <a class="nav-item active"><span class="nav-icon">📄</span>Generate CN</a>
-    <a class="nav-item" href="/templates/pdcn-sales-register.html" id="snav-sales" style="display:none"><span class="nav-icon">📊</span>Sales Register</a>
-      <a class="nav-item" href="/templates/chat.html"><span class="nav-icon">💬</span>Chat <span id="chat-unread-badge" style="display:none;background:#ef4444;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:4px">0</span></a>
-    <a class="nav-item" href="/templates/pdcn-sales-template.html" id="snav-template"><span class="nav-icon">📥</span>Templates &amp; Reports</a>
-    <a class="nav-item" href="/templates/help-videos.html"><span class="nav-icon">🎓</span>Help &amp; Training</a>
+    <a class="nav-item" href="/templates/pdcn-dashboard.html" id="snav-dashboard"><span class="nav-icon"></span>Dashboard</a>
+    <a class="nav-item active"><span class="nav-icon"></span>Generate CN</a>
+    <a class="nav-item" href="/templates/pdcn-sales-register.html" id="snav-sales" style="display:none"><span class="nav-icon"></span>Sales Register</a>
+      <a class="nav-item" href="/templates/chat.html"><span class="nav-icon"></span>Chat <span id="chat-unread-badge" style="display:none;background:#ef4444;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:4px">0</span></a>
+    <a class="nav-item" href="/templates/pdcn-sales-template.html" id="snav-template"><span class="nav-icon"></span>Templates &amp; Reports</a>
   </div>
   <div class="sidebar-footer">
     <div class="user-card">
       <div class="user-avatar" id="t-avatar">U</div>
       <div class="user-info"><div class="user-name" id="t-name">User</div><div class="user-role" id="t-role">—</div></div>
-      <button class="logout-btn" id="logout-btn">⏻</button>
+      <button class="logout-btn" id="logout-btn" title="Sign out" aria-label="Sign out"></button>
     </div>
   </div>
 </aside>
@@ -63,7 +64,7 @@
   <div class="page-content">
     <!-- Claim Summary -->
     <div class="card">
-      <div class="card-title">📦 Claim Summary</div>
+      <div class="card-title">Claim Summary</div>
       <div class="claim-summary" id="claim-summary">
         <div style="color:var(--ink2);font-size:13px">Loading…</div>
       </div>
@@ -71,7 +72,7 @@
 
     <!-- Credit Note Form -->
     <div class="card">
-      <div class="card-title">✅ Credit Note Details</div>
+      <div class="card-title">Credit Note Details</div>
       <div class="form-grid" style="margin-bottom:16px">
         <div class="form-group">
           <label class="form-label">CN Number *</label>
@@ -94,7 +95,7 @@
       <div class="form-group">
         <label class="form-label">Upload Credit Note PDF (Optional)</label>
         <div class="upload-zone" id="upload-zone" onclick="document.getElementById('cn-file').click()">
-          <div style="font-size:32px">📄</div>
+          <div style="font-size:32px"></div>
           <p style="color:var(--ink2);font-size:13px;margin:8px 0 0">Click to upload Credit Note PDF</p>
           <div id="file-name" style="color:var(--primary);font-size:13px;margin-top:8px"></div>
         </div>
@@ -104,7 +105,7 @@
       <div id="cn-error" style="color:#ef4444;font-size:13px;margin-top:12px;display:none"></div>
 
       <div style="display:flex;gap:12px;margin-top:20px">
-        <button class="btn btn-success" id="gen-btn" onclick="generateCN()">✅ Generate Credit Note</button>
+        <button class="btn btn-success" id="gen-btn" onclick="generateCN()">Generate Credit Note</button>
         <button class="btn btn-ghost" onclick="history.back()">Cancel</button>
       </div>
     </div>
@@ -152,7 +153,7 @@ async function loadClaim(){
       '<div class="sum-item"><div class="sum-label">Claim No</div><div class="sum-val" style="color:var(--primary)">'+c.claim_no+'</div></div>'+
       '<div class="sum-item"><div class="sum-label">Dealer</div><div class="sum-val">'+c.dealer_name+'</div></div>'+
       '<div class="sum-item"><div class="sum-label">Total Qty</div><div class="sum-val">'+c.total_qty+'</div></div>'+
-      '<div class="sum-item"><div class="sum-label">Claim Amount</div><div class="sum-val" style="color:#10b981">₹'+c.total_amount+'</div></div>'+
+      '<div class="sum-item"><div class="sum-label">Claim Amount</div><div class="sum-val" style="color:#10b981">₹'+pdInr(c.total_amount)+'</div></div>'+
       '<div class="sum-item"><div class="sum-label">Status</div><div class="sum-val" style="color:#f59e0b;font-size:13px">'+c.status.replace(/_/g,' ').toUpperCase()+'</div></div>';
     // Pre-fill CN amount
     document.getElementById('cn-amount').value=c.total_amount;
@@ -197,9 +198,10 @@ async function generateCN(){
     window.location.href='/templates/pdcn-claim-detail.html?id='+claimId;
   }catch(e){
     errEl.textContent=e.message;errEl.style.display='block';
-    btn.disabled=false;btn.textContent='✅ Generate Credit Note';
+    btn.disabled=false;btn.textContent='Generate Credit Note';
   }
 }
 </script>
+<script src="/static/js/premium.js"></script>
 </body>
 </html>

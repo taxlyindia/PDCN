@@ -9,11 +9,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 
-from app.config import settings
+from app.config import settings, assert_production_safe
 from app.database.session import engine
 from app.models import Base  # noqa: F401 – imports all models so metadata is populated
 from app.api.v1 import api_router
-from app.middlewares.security import TenantIsolationMiddleware, SecurityHeadersMiddleware
+from app.middlewares.security import TenantIsolationMiddleware, SecurityHeadersMiddleware, RateLimitMiddleware
+
+assert_production_safe(settings)
 
 
 # ─────────────────────────── Lifespan ───────────────────────────
@@ -43,23 +45,30 @@ async def global_exception_handler(request: Request, exc: Exception):
     import traceback
     tb = traceback.format_exc()
     print(f"UNHANDLED ERROR: {exc}\n{tb}")
-    return JSONResponse(
-        status_code=500,
-        content={"detail": str(exc)},
-    )
+    # In production, hide internal details from clients
+    if settings.APP_ENV == "production":
+        return JSONResponse(status_code=500, content={"detail": "Internal server error"})
+    return JSONResponse(status_code=500, content={"detail": str(exc)})
 
 # ── Middleware ────────────────────────────────────────────────
 app.add_middleware(SecurityHeadersMiddleware)
+app.add_middleware(RateLimitMiddleware)
 app.add_middleware(TenantIsolationMiddleware)
+# Build CORS origins from config
+_cors_origins = [settings.FRONTEND_URL]
+if settings.APP_ENV != "production":
+    _cors_origins += [
+        "http://localhost:8000", "http://127.0.0.1:8000",
+        "http://localhost:5500", "http://127.0.0.1:5500",
+    ]
+# Add any extra origins from env
+for _o in settings.EXTRA_CORS_ORIGINS:
+    if _o and _o not in _cors_origins:
+        _cors_origins.append(_o)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        settings.FRONTEND_URL,
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-        "http://localhost:5500",
-        "http://127.0.0.1:5500",
-    ],
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -72,6 +81,15 @@ app.include_router(api_router)
 @app.get("/health", tags=["Health"])
 def health():
     return {"status": "ok", "app": settings.APP_NAME}
+
+
+@app.get("/public-config", tags=["Health"])
+def public_config():
+    import re
+    return {
+        "whatsapp_number": re.sub(r"\D", "", settings.WHATSAPP_NUMBER or ""),
+        "whatsapp_message": settings.WHATSAPP_MESSAGE,
+    }
 
 
 # ── Serve frontend static files ───────────────────────────────
